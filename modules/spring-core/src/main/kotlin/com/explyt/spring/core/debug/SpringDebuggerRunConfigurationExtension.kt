@@ -19,7 +19,7 @@ import com.intellij.execution.configurations.RunConfigurationBase
 import com.intellij.execution.configurations.RunnerSettings
 import com.intellij.java.library.JavaLibraryUtil
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.runReadAction
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.externalSystem.service.execution.ExternalSystemRunConfiguration
 import com.intellij.openapi.module.Module
@@ -44,7 +44,7 @@ class SpringDebuggerRunConfigurationExtension : RunConfigurationExtension() {
     ) {
         if (runnerSettings !is GenericDebuggerRunnerSettings) return
 
-        val module = getModule(configuration)?.takeIf { isSpringModule(it) } ?: return
+        val module = runReadActionBlocking { getModule(configuration)?.takeIf { isSpringModule(it) } } ?: return
         if (javaParameters.vmParametersList.parametersString.contains(EXPLYT_AGENT_JAR)) return
 
         val javaAgentPath = NativeBootUtils.getAgentPath()
@@ -52,7 +52,7 @@ class SpringDebuggerRunConfigurationExtension : RunConfigurationExtension() {
             setEnvExplytAgentVariables(configuration, javaAgentPath)
             scheduleCleanupExternalSystemEnvData(configuration)
         } else {
-            setExplytAgentVMParams<T>(javaParameters, javaAgentPath)
+            setExplytAgentVMParams(javaParameters, javaAgentPath)
         }
 
         ApplicationManager.getApplication().executeOnPooledThread { addExplytContextLibrary(module) }
@@ -107,7 +107,7 @@ class SpringDebuggerRunConfigurationExtension : RunConfigurationExtension() {
         LocalFileSystem.getInstance().refreshAndFindFileByIoFile(libraryRoot.toFile())
         val urlForLibraryRoot = VfsUtil.getUrlForLibraryRoot(libraryRoot)
 
-        val hasLibraryClass = runReadAction {
+        val hasLibraryClass = runReadActionBlocking {
             JavaLibraryUtil.hasLibraryClass(module, EXPLYT_SPRING_HOLDER_MARKER_CLASS)
         }
         if (hasLibraryClass) return
@@ -132,7 +132,7 @@ private fun setEnvExplytAgentVariables(configuration: ExternalSystemRunConfigura
     }
 }
 
-private fun <T : RunConfigurationBase<*>?> setExplytAgentVMParams(
+private fun setExplytAgentVMParams(
     javaParameters: JavaParameters,
     javaAgentPath: String
 ) {
@@ -144,13 +144,13 @@ private fun <T : RunConfigurationBase<*>?> setExplytAgentVMParams(
 }
 
 private fun scheduleCleanupExternalSystemEnvData(configuration: ExternalSystemRunConfiguration) {
-    AppExecutorUtil.getAppScheduledExecutorService().schedule(
-        {
-            ApplicationManager.getApplication().invokeLater {
+    AppExecutorUtil.getAppScheduledExecutorService().schedule({
+        ApplicationManager.getApplication().invokeLater {
+            if (configuration.settings.env.containsKey(JAVA_TOOL_OPTIONS)) {
                 configuration.settings.env.remove(JAVA_TOOL_OPTIONS)
             }
-        }, 5, TimeUnit.SECONDS
-    )
+        }
+    }, 5, TimeUnit.SECONDS)
 }
 
 private data class ModuleHolder(val mainModule: Module, val testModule: Module? = null)
