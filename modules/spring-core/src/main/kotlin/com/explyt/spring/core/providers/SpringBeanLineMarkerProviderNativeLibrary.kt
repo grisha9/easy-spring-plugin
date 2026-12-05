@@ -31,6 +31,7 @@ import com.intellij.codeInsight.navigation.NavigationGutterIconBuilder
 import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.util.NotNullLazyValue
 import com.intellij.psi.*
+import com.intellij.psi.util.InheritanceUtil
 import org.jetbrains.uast.*
 import java.util.function.Supplier
 
@@ -49,34 +50,37 @@ class SpringBeanLineMarkerProviderNativeLibrary : RelatedItemLineMarkerProvider(
         if (libraryBeans.isEmpty()) {
             val beanSupplier = { SpringSearchService.getInstance(project).getAllActiveBeans().toList() }
             if (isComponentCandidate) {
-                addContextBean(uClass, false, result, beanSupplier)
+                addContextBean(uClass, false, result, element, beanSupplier)
             }
             processMethods(uClass, result, beanSupplier)
             processFields(uClass, result, beanSupplier)
             return
         }
-        val targetQualifiedName = psiClass.qualifiedName
-        val contextBean = libraryBeans.find { isContextClass(it, targetQualifiedName) }
+        val contextBean = libraryBeans.find { isContextClass(it, uClass) }
 
         if (contextBean?.psiMember is PsiMethod) {
-            addMethodBeanDeclaration(uClass, contextBean, result)
+            addMethodBeanDeclaration(contextBean, result, element)
         }
 
         if (contextBean == null && !isComponentCandidate) return
 
-        addContextBean(uClass, contextBean == null, result) { libraryBeans }
+        addContextBean(uClass, contextBean == null, result, element) { libraryBeans }
 
         if (psiClass.isMetaAnnotatedBy(SpringCoreClasses.CONFIGURATION_PROPERTIES)) return
         processMethodsNative(uClass, result) { libraryBeans }
         processFields(uClass, result) { libraryBeans }
     }
 
-    private fun isContextClass(it: PsiBean, targetQualifiedName: String?): Boolean {
-        return if (it.psiMember is PsiClass) {
-            it.psiMember.qualifiedName == targetQualifiedName
-        } else {
-            it.psiMember.containingClass?.qualifiedName == targetQualifiedName
+    private fun isContextClass(it: PsiBean, uClass: UClass): Boolean {
+        val targetQualifiedName = uClass.javaPsi.qualifiedName ?: return false
+        val psiClass = it.psiClass
+        if (psiClass.qualifiedName == targetQualifiedName) {
+            return true;
         }
+        if (it.isMember() && it.psiMember.containingClass?.qualifiedName == targetQualifiedName) {
+            return true;
+        }
+        return !psiClass.isInterface && InheritanceUtil.isInheritor(psiClass, targetQualifiedName)
     }
 
     private fun processFields(
@@ -197,9 +201,9 @@ class SpringBeanLineMarkerProviderNativeLibrary : RelatedItemLineMarkerProvider(
         uClass: UClass,
         isComponentCandidate: Boolean,
         result: MutableCollection<in RelatedItemLineMarkerInfo<*>>,
+        element: PsiElement,
         beanSupplier: Supplier<List<PsiBean>>
     ) {
-        val sourcePsi = uClass.uastAnchor?.sourcePsi ?: return
         val icon = if (isComponentCandidate) SpringIcons.springBeanInactive else SpringIcons.SpringBean
         val text = if (isComponentCandidate)
             SpringCoreBundle.message("explyt.spring.gutter.tooltip.title.choose.autowired.candidate.innactive") else
@@ -214,15 +218,14 @@ class SpringBeanLineMarkerProviderNativeLibrary : RelatedItemLineMarkerProvider(
             .setPopupTitle(SpringCoreBundle.message("explyt.spring.gutter.popup.title.choose.autowired.candidate"))
             .setEmptyPopupText(SpringCoreBundle.message("explyt.spring.gutter.notfound.title"))
             .setTargetRenderer { SpringBeanLineMarkerProvider().getTargetRender() }
-        result.add(builder.createLineMarkerInfo(sourcePsi))
+        result.add(builder.createLineMarkerInfo(element))
     }
 
     private fun addMethodBeanDeclaration(
-        uClass: UClass,
         contextBean: PsiBean,
-        result: MutableCollection<in RelatedItemLineMarkerInfo<*>>
+        result: MutableCollection<in RelatedItemLineMarkerInfo<*>>,
+        element: PsiElement
     ) {
-        val sourcePsi = uClass.sourcePsi ?: return
         val builder = NavigationGutterIconBuilder.create(
             SpringIcons.SpringBeanDependencies,
             SpringCoreBundle.message("explyt.spring.gutter.group.bean")
@@ -232,7 +235,7 @@ class SpringBeanLineMarkerProviderNativeLibrary : RelatedItemLineMarkerProvider(
             .setTooltipText(SpringCoreBundle.message("explyt.spring.gutter.tooltip.title.choose.bean.candidate"))
             .setPopupTitle(SpringCoreBundle.message("explyt.spring.gutter.popup.title.choose.bean.candidate"))
             .setEmptyPopupText(SpringCoreBundle.message("explyt.spring.gutter.notfound.title.choose.bean.candidate"))
-        result.add(builder.createLineMarkerInfo(sourcePsi))
+        result.add(builder.createLineMarkerInfo(element))
     }
 
 
