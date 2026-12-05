@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Spring Core
+
+- Library bean navigation [#14](https://github.com/grisha9/easy-spring-plugin/issues/14)
+- Autowire not working in abstract class [#7](https://github.com/grisha9/easy-spring-plugin/issues/7)
+- Debugger EDT problem [#10](https://github.com/grisha9/easy-spring-plugin/issues/10)
+
+
 ## [253.1.1] - 2026-11-07
 
 ### Spring Core

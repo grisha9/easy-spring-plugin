@@ -13,6 +13,8 @@
     <depends optional="true" config-file="spring-core-sh.xml">org.jetbrains.plugins.terminal</depends>
     <depends optional="true" config-file="spring-core-sh.xml">com.jetbrains.sh</depends>
 
+    <incompatible-with>com.explyt.spring</incompatible-with>
+
     <extensionPoints>
         <extensionPoint qualifiedName="com.explyt.spring.core.configurationPropertiesLoader" dynamic="true"
                         interface="com.explyt.spring.core.completion.properties.ConfigurationPropertiesLoader"
