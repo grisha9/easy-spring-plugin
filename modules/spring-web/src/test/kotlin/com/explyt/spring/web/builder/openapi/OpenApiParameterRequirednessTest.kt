@@ -10,7 +10,7 @@ import com.explyt.spring.test.TestLibrary
 import com.explyt.spring.web.builder.openapi.json.OpenApiJsonPathHttpTypeBuilder
 import com.explyt.spring.web.builder.openapi.yaml.OpenApiYamlPathHttpTypeBuilder
 import com.explyt.spring.web.inspections.quickfix.AddEndpointToOpenApiIntention.EndpointInfo
-import com.explyt.spring.web.util.SpringWebUtil
+import com.explyt.spring.web.openapi.OpenApiEndpointBuilder
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.intellij.psi.JavaPsiFacade
@@ -106,7 +106,7 @@ class OpenApiParameterRequirednessTest : ExplytKotlinLightTestCase() {
         val controller = JavaPsiFacade.getInstance(project).findClass(className, GlobalSearchScope.allScope(project))
             ?: error("$className is not in the fixture")
         val method = controller.findMethodsByName(methodName, false).single().toUElement() as UMethod
-        return SpringWebUtil.getEndpointInfo(method) ?: error("$className.$methodName is not an endpoint")
+        return OpenApiEndpointBuilder.getEndpointInfo(method) ?: error("$className.$methodName is not an endpoint")
     }
 
     /**

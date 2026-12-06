@@ -6,8 +6,8 @@
 package com.explyt.spring.web.service
 
 import com.explyt.spring.test.ExplytJavaLightTestCase
-import com.explyt.spring.web.model.OpenApiSpecificationFinder
-import com.explyt.spring.web.model.OpenApiSpecificationType
+import com.explyt.spring.web.openapi.OpenApiSpecificationFinder
+import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import org.intellij.lang.annotations.Language
 
 class OpenApiSpecificationManagerTest : ExplytJavaLightTestCase() {

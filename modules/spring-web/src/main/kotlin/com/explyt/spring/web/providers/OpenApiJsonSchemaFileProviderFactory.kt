@@ -6,7 +6,7 @@
 package com.explyt.spring.web.providers
 
 import com.explyt.spring.web.SpringWebBundle
-import com.explyt.spring.web.model.OpenApiSpecificationType
+import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import com.intellij.openapi.project.Project
 import com.jetbrains.jsonSchema.extension.JsonSchemaFileProvider
 import com.jetbrains.jsonSchema.extension.JsonSchemaProviderFactory

@@ -5,8 +5,8 @@
 
 package com.explyt.spring.web.providers
 
-import com.explyt.spring.web.model.OpenApiSpecificationFinder
-import com.explyt.spring.web.model.OpenApiSpecificationType
+import com.explyt.spring.web.openapi.OpenApiSpecificationFinder
+import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import com.explyt.spring.web.service.OpenApiSpecificationManager
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.project.Project
