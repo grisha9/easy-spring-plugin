@@ -16,6 +16,8 @@
     <vendor email="grisha0909@gmail.com">Grigoriy.Myasoedov</vendor>
     <category>JVM Frameworks</category>
 
+    <incompatible-with>com.explyt.spring</incompatible-with>
+
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
 
