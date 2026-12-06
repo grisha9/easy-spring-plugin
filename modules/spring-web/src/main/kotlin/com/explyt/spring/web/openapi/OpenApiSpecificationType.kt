@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package com.explyt.spring.web.model
+package com.explyt.spring.web.openapi
 
 import com.explyt.spring.web.SpringWebBundle
 import com.explyt.spring.web.util.OpenApiFileUtil

@@ -8,9 +8,10 @@ package com.explyt.spring.web.loader
 import com.explyt.spring.core.properties.FoldedPropertyValue
 import com.explyt.spring.test.ExplytJavaLightTestCase
 import com.explyt.spring.test.TestLibrary
+import com.explyt.spring.web.openapi.OpenApiEndpointBuilder
 import com.explyt.spring.web.providers.*
 import com.explyt.spring.web.service.SpringWebEndpointsSearcher
-import com.explyt.spring.web.util.SpringWebUtil
+
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.JavaPsiFacade
@@ -89,7 +90,7 @@ class MappingPathPlaceholderEndpointTest : ExplytJavaLightTestCase() {
             .findClass("com.example.RedirectController", GlobalSearchScope.allScope(project))!!
             .findMethodsByName("redirect", false).single().toUElement() as UMethod
 
-        val info = SpringWebUtil.getEndpointInfo(method, "\${app.shortener-path:/d}")
+        val info = OpenApiEndpointBuilder.getEndpointInfo(method, "\${app.shortener-path:/d}")
 
         assertEquals("/l/{code}", info?.path)
     }
@@ -129,7 +130,7 @@ class MappingPathPlaceholderEndpointTest : ExplytJavaLightTestCase() {
             .findMethodsByName("redirect", false).single()
 
         val info = EndpointRunLineMarkerProvider().getInfo(method.nameIdentifier!!)
-        val action = info?.actions?.filterIsInstance<RunInSwaggerAction>()?.single()
+        val action = info?.actions?.filterIsInstance<RunEndpointInSwaggerAction>()?.single()
             ?: error("Expected a Run in Swagger marker on the handler")
 
         assertEquals(listOf("/l/{code}"), action.endpointPaths())
@@ -143,7 +144,7 @@ class MappingPathPlaceholderEndpointTest : ExplytJavaLightTestCase() {
             .findClass("com.example.RedirectController", GlobalSearchScope.allScope(project))!!
 
         val info = ControllerRunLineMarkerProvider().getInfo(psiClass.nameIdentifier!!)
-        val action = info?.actions?.filterIsInstance<RunInSwaggerAction>()?.single()
+        val action = info?.actions?.filterIsInstance<RunEndpointInSwaggerAction>()?.single()
             ?: error("Expected a Run in Swagger marker on the controller")
 
         assertEquals(listOf("/l/{code}"), action.endpointPaths())

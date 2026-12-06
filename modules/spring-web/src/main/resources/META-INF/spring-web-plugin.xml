@@ -328,9 +328,6 @@
                 class="com.explyt.spring.web.action.HttpClientByCurlKotlinMethodGenerateAction">
             <add-to-group group-id="GenerateGroup" anchor="last"/>
         </action>
-        <action id="Explyt.SpringWebProjectOpenApiGenerateAction"
-                class="com.explyt.spring.web.action.SpringWebProjectOpenApiGenerateAction">
-        </action>
 
         <action id="Explyt.HttpRunFileAction" class="com.explyt.spring.web.httpclient.action.HttpRunFileAction">
         </action>

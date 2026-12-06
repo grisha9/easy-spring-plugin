@@ -18,8 +18,6 @@ import com.explyt.spring.web.SpringWebClasses.RETROFIT_PATH_PARAM
 import com.explyt.spring.web.SpringWebClasses.RETROFIT_QUERY_PARAM
 import com.explyt.spring.web.SpringWebClasses.WEB_INITIALIZER
 import com.explyt.spring.web.WebEeClasses
-import com.explyt.spring.web.editor.openapi.OpenApiUtils.isAbsolutePath
-import com.explyt.spring.web.inspections.quickfix.AddEndpointToOpenApiIntention.EndpointInfo
 import com.explyt.spring.web.providers.JaxRsRunLineMarkerProvider.Companion.VALUE
 import com.explyt.spring.web.references.contributors.webClient.EndpointResult
 import com.explyt.util.ExplytAnnotationUtil.getBooleanValue
@@ -28,8 +26,6 @@ import com.explyt.util.ExplytKotlinUtil.mapToList
 import com.explyt.util.ExplytPsiUtil
 import com.explyt.util.ExplytPsiUtil.isMetaAnnotatedBy
 import com.explyt.util.ExplytPsiUtil.isOptional
-import com.explyt.util.ExplytUastUtil.getCommentText
-import com.explyt.util.lowercaseFirstChar
 import com.intellij.codeInsight.AnnotationUtil
 import com.intellij.codeInsight.navigation.impl.PsiTargetPresentationRenderer
 import com.intellij.json.psi.JsonProperty
@@ -53,11 +49,6 @@ object SpringWebUtil {
 
     fun isSpringWebProject(project: Project): Boolean {
         return LibraryClassCache.searchForLibraryClass(project, WEB_INITIALIZER) != null
-    }
-
-    fun isEeWebProject(project: Project): Boolean {
-        return LibraryClassCache.searchForLibraryClass(project, WebEeClasses.JAX_RS_PATH.jakarta) != null
-                || LibraryClassCache.searchForLibraryClass(project, WebEeClasses.JAX_RS_PATH.javax) != null
     }
 
     fun isWebRequestModule(psiElement: PsiElement): Boolean {
@@ -335,53 +326,6 @@ object SpringWebUtil {
             )
         }
         return null
-    }
-
-    fun getEndpointInfo(uMethod: UMethod, prefix: String = ""): EndpointInfo? {
-        ProgressManager.checkCanceled()
-
-        val psiMethod = uMethod.javaPsi
-
-        val module = ModuleUtilCore.findModuleForPsiElement(psiMethod) ?: return null
-
-        if (!psiMethod.isMetaAnnotatedBy(REQUEST_MAPPING)) return null
-        val psiClass = psiMethod.containingClass ?: return null
-        val controllerName = psiClass.name ?: return null
-
-        val requestMappingMah = MetaAnnotationsHolder.of(module, REQUEST_MAPPING)
-        val path = requestMappingMah.getAnnotationValues(uMethod, setOf("path", "value")).asSequence()
-            .firstNotNullOfOrNull { it.evaluateString() } ?: ""
-        if (isAbsolutePath(path)) return null
-        val produces = requestMappingMah.getAnnotationValues(uMethod, setOf("produces"))
-            .mapNotNull { it.evaluateString() }
-        val consumes = requestMappingMah.getAnnotationValues(uMethod, setOf("consumes"))
-            .mapNotNull { it.evaluateString() }
-
-        val fullPath = simplifyUrl(MappingPathPlaceholders.resolve(module, "$prefix/${removeParams(path)}"))
-
-        val requestMethods = requestMappingMah.getAnnotationValues(uMethod, setOf("method"))
-            .mapNotNull { (it as? UQualifiedReferenceExpression)?.resolvedName }
-
-        val description = uMethod.comments.firstOrNull()?.getCommentText() ?: ""
-        val returnType = uMethod.returnType
-        val returnTypeFqn = getTypeFqn(returnType, psiMethod.language)
-
-        return EndpointInfo(
-            fullPath,
-            requestMethods,
-            psiMethod,
-            uMethod.name,
-            controllerName.replace("controller", "", true)
-                .lowercaseFirstChar(),
-            description,
-            returnTypeFqn,
-            collectPathVariables(psiMethod),
-            collectRequestParameters(psiMethod),
-            getRequestBodyInfo(psiMethod),
-            collectRequestHeaders(psiMethod),
-            produces,
-            consumes
-        )
     }
 
     fun removeParams(url: String): String {
