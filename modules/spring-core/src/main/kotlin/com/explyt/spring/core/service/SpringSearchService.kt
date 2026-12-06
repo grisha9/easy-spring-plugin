@@ -231,7 +231,7 @@ class SpringSearchService(private val project: Project) {
                     .map { it.psiClass }.contains(deepArrayPsiClass)
             }
             return SpringSearchUtils.getBeanClass(uBeanElement) in getAllActiveBeans(module)
-        } catch (e: AlreadyDisposedException) {
+        } catch (_: AlreadyDisposedException) {
             return false
         }
     }
