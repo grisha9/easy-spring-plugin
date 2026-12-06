@@ -6,7 +6,7 @@
 package com.explyt.spring.web.service
 
 import com.explyt.spring.web.SpringWebBundle
-import com.explyt.spring.web.model.OpenApiSpecificationType
+import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.PersistentStateComponent

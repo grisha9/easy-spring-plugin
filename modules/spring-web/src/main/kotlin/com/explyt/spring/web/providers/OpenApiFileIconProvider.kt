@@ -6,8 +6,8 @@
 package com.explyt.spring.web.providers
 
 import com.explyt.spring.web.SpringWebIcons
-import com.explyt.spring.web.model.OpenApiSpecificationFinder
-import com.explyt.spring.web.model.OpenApiSpecificationType
+import com.explyt.spring.web.openapi.OpenApiSpecificationFinder
+import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import com.intellij.ide.IconProvider
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile

@@ -153,7 +153,7 @@ class OpenApiPreviewEditorGutterTest : ExplytKotlinLightTestCase() {
     }
 
     private fun RunLineMarkerContributor.Info?.hasRunInSwagger(): Boolean =
-        this?.actions.orEmpty().any { it is RunInSwaggerAction }
+        this?.actions.orEmpty().any { it is RunInSwaggerAction || it is RunEndpointInSwaggerAction }
 
     private fun RunLineMarkerContributor.Info?.hasOpenInUi(): Boolean =
         this?.actions.orEmpty().any { it.templateText == "Open in UI" }

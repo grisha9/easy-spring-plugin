@@ -8,13 +8,16 @@ package com.explyt.spring.web.util
 import com.explyt.spring.web.builder.openapi.OpenApiBuilderFactory
 import com.explyt.spring.web.editor.openapi.OpenApiUIEditor
 import com.explyt.spring.web.inspections.quickfix.AddEndpointToOpenApiIntention
-import com.explyt.spring.web.model.OpenApiSpecificationType
+import com.explyt.spring.web.openapi.OpenApiEndpointBuilder.EndpointWithServer
+import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import com.explyt.spring.web.providers.EndpointRunLineMarkerProvider
 import com.explyt.spring.web.service.OpenApiLocalSpecifications
 import com.explyt.spring.web.tracker.OpenApiLanguagesModificationTracker
 import com.explyt.util.CacheKeyStore
 import com.intellij.ide.scratch.RootType
 import com.intellij.json.JsonFileType
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
@@ -105,13 +108,52 @@ class OpenApiFileUtil {
         servers: List<String>,
         layout: TextEditorWithPreview.Layout
     ) {
-        val fileType = YAMLFileType.YML
-
-        val file = File.createTempFile("openapi-", ".${fileType.defaultExtension}")
+        val file = File.createTempFile("openapi-", ".${SPECIFICATION_FILE_TYPE.defaultExtension}")
         file.deleteOnExit()
         val virtualFile = LocalFileSystem.getInstance().findFileByIoFile(file) ?: return
+        val specificationText = buildSpecificationText(endpointInfos, servers)
 
-        val openapiBuilder = OpenApiBuilderFactory.getOpenApiFileBuilder(fileType)
+        runWriteAction { VfsUtil.saveText(virtualFile, specificationText) }
+        showSpecification(project, virtualFile, layout)
+    }
+
+    /**
+     * Same as [createAndShow], but does only the editor work on the EDT: the specification is built in a
+     * non-blocking read action and the temporary file is written and refreshed on a pooled thread.
+     */
+    fun createAndShowAsync(
+        project: Project,
+        layout: TextEditorWithPreview.Layout,
+        endpointsProvider: () -> EndpointWithServer?
+    ) {
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val specificationText = ReadAction.nonBlocking<String?> {
+                val (endpointInfos, servers) = endpointsProvider() ?: return@nonBlocking null
+                buildSpecificationText(endpointInfos, servers)
+            }
+                .expireWhen { project.isDisposed }
+                .executeSynchronously()
+                ?: return@executeOnPooledThread
+
+            val file = File.createTempFile("openapi-", ".${SPECIFICATION_FILE_TYPE.defaultExtension}")
+            file.deleteOnExit()
+            file.writeText(specificationText)
+            val virtualFile = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(file)
+                ?: return@executeOnPooledThread
+
+            ApplicationManager.getApplication().invokeLater(
+                { showSpecification(project, virtualFile, layout) },
+                project.disposed
+            )
+        }
+    }
+
+    /** Requires a read action: resolves server ports and endpoint types from PSI and indexes. */
+    private fun buildSpecificationText(
+        endpointInfos: List<AddEndpointToOpenApiIntention.EndpointInfo>,
+        servers: List<String>
+    ): String {
+        val openapiBuilder = OpenApiBuilderFactory.getOpenApiFileBuilder(SPECIFICATION_FILE_TYPE)
         val serversToAdd = servers.ifEmpty { listOf(DEFAULT_SERVER) }
         val servers = endpointInfos.firstOrNull()
             ?.let { EndpointRunLineMarkerProvider.applyServerPortSettings(it.psiElement) } ?: emptyList()
@@ -124,16 +166,16 @@ class OpenApiFileUtil {
         for (info in endpointInfos) {
             openapiBuilder.addEndpoint(info)
         }
+        return openapiBuilder.toString()
+    }
 
-        runWriteAction {
-            VfsUtil.saveText(virtualFile, openapiBuilder.toString())
-            val openFileDescriptor = OpenFileDescriptor(project, virtualFile)
-            val openapiEditor = FileEditorManager.getInstance(project)
-                .openEditor(openFileDescriptor, true)
-                .firstNotNullOfOrNull { it as? OpenApiUIEditor }
-                ?: return@runWriteAction
-            openapiEditor.showPreview("", layout)
-        }
+    private fun showSpecification(project: Project, virtualFile: VirtualFile, layout: TextEditorWithPreview.Layout) {
+        val openFileDescriptor = OpenFileDescriptor(project, virtualFile)
+        val openapiEditor = FileEditorManager.getInstance(project)
+            .openEditor(openFileDescriptor, true)
+            .firstNotNullOfOrNull { it as? OpenApiUIEditor }
+            ?: return
+        openapiEditor.showPreview("", layout)
     }
 
     private fun getSpecificationType(file: VirtualFile, psiFile: PsiFile): OpenApiSpecificationType {
@@ -178,6 +220,7 @@ class OpenApiFileUtil {
 
         const val DEFAULT_SERVER = "http://localhost:8080"
         const val DEFAULT_SERVER_HOST = "http://localhost:"
+        private val SPECIFICATION_FILE_TYPE = YAMLFileType.YML
 
         private var reg30: Regex
         private var reg31: Regex

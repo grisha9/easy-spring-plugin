@@ -6,7 +6,7 @@
 package com.explyt.spring.web.service
 
 import com.explyt.spring.web.jsonSchema.OpenApiJsonSchemaReader
-import com.explyt.spring.web.model.OpenApiSpecificationType
+import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import com.intellij.json.JsonLanguage
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.fileTypes.FileTypeManager
