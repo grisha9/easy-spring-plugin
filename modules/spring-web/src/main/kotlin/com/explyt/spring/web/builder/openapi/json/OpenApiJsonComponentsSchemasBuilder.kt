@@ -10,6 +10,7 @@ import com.explyt.spring.web.builder.openapi.OpenApiComponentsSchemaBuilder
 import com.explyt.spring.web.builder.openapi.OpenApiComponentsSchemasBuilder
 import com.explyt.spring.web.editor.openapi.OpenApiUtils.ComponentSchemaInfo
 
+//todo remove use- OpenApiWriter (OpenApiSpecificationGenerator)
 class OpenApiJsonComponentsSchemasBuilder(indent: String, builder: StringBuilder) :
     OpenApiComponentsSchemasBuilder(indent, builder), JsonValueGenerator {
     private val schemaBuilders = mutableListOf<OpenApiComponentsSchemaBuilder>()
