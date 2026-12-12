@@ -57,6 +57,14 @@ class SpringSearchServiceFacade(private val project: Project) {
         }
     }
 
+    fun searchLibraryBeans(module: Module?): List<PsiBean> {
+        return if (module == null || isExternalProjectExist(project)) {
+            nativeSearchService.getAllProjectNodesLibraryBeans()
+        } else {
+            springSearchService.searchLibraryBeans(module)
+        }
+    }
+
     fun getComponentBeanPsiMethods(module: Module): Set<PsiMethod> {
         return if (isExternalProjectExist(project)) {
             nativeSearchService.getBeanPsiMethods()

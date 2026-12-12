@@ -156,7 +156,9 @@ abstract class ExplytMultiModuleTestCase : JavaCodeInsightFixtureTestCase() {
         if (libraries.isEmpty()) return
 
         ModuleRootModificationUtil.updateModel(module) { model ->
-            libraries.forEach { addFromMaven(model, it.mavenCoordinates, it.includeTransitiveDependencies) }
+            libraries.forEach {
+                addFromMaven(model, it.mavenCoordinates, it.includeTransitiveDependencies, withSources = it.withSources)
+            }
         }
     }
 }
