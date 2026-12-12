@@ -8,7 +8,7 @@ package com.explyt.spring.web.util
 import com.explyt.spring.web.builder.openapi.OpenApiBuilderFactory
 import com.explyt.spring.web.editor.openapi.OpenApiUIEditor
 import com.explyt.spring.web.inspections.quickfix.AddEndpointToOpenApiIntention
-import com.explyt.spring.web.openapi.OpenApiEndpointBuilder.EndpointWithServer
+
 import com.explyt.spring.web.openapi.OpenApiSpecificationType
 import com.explyt.spring.web.providers.EndpointRunLineMarkerProvider
 import com.explyt.spring.web.service.OpenApiLocalSpecifications
@@ -118,19 +118,17 @@ class OpenApiFileUtil {
     }
 
     /**
-     * Same as [createAndShow], but does only the editor work on the EDT: the specification is built in a
-     * non-blocking read action and the temporary file is written and refreshed on a pooled thread.
+     * Same as [createAndShow], but does only the editor work on the EDT: the specification text is built by
+     * [specificationTextProvider] in a non-blocking read action and the temporary file is written and refreshed
+     * on a pooled thread. Nothing is shown when the provider returns `null`.
      */
     fun createAndShowAsync(
         project: Project,
         layout: TextEditorWithPreview.Layout,
-        endpointsProvider: () -> EndpointWithServer?
+        specificationTextProvider: () -> String?
     ) {
         ApplicationManager.getApplication().executeOnPooledThread {
-            val specificationText = ReadAction.nonBlocking<String?> {
-                val (endpointInfos, servers) = endpointsProvider() ?: return@nonBlocking null
-                buildSpecificationText(endpointInfos, servers)
-            }
+            val specificationText = ReadAction.nonBlocking<String?> { specificationTextProvider() }
                 .expireWhen { project.isDisposed }
                 .executeSynchronously()
                 ?: return@executeOnPooledThread
