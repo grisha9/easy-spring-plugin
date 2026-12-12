@@ -36,7 +36,7 @@ abstract class ExplytBaseLightTestCase : LightJavaCodeInsightFixtureTestCase() {
             super.configureModule(module, model, contentEntry)
 
             libraries.forEach {
-                addFromMaven(model, it.mavenCoordinates, it.includeTransitiveDependencies)
+                addFromMaven(model, it.mavenCoordinates, it.includeTransitiveDependencies, withSources = it.withSources)
             }
         }
     }
