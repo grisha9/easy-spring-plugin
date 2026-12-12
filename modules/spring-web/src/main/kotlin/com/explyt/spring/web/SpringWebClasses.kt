@@ -30,6 +30,15 @@ object SpringWebClasses {
     const val RETROFIT_QUERY_PARAM = "retrofit2.http.Query"
     const val RETROFIT_HEADER_PARAM = "retrofit2.http.Header"
     const val RETROFIT_HTTP = "retrofit2.http.HTTP"
+    val RETROFIT_HTTP_METHODS = listOf(
+        "retrofit2.http.GET",
+        "retrofit2.http.PATCH",
+        "retrofit2.http.DELETE",
+        "retrofit2.http.HEAD",
+        "retrofit2.http.OPTIONS",
+        "retrofit2.http.POST",
+        "retrofit2.http.PUT"
+    )
 
     const val MOCK_MVC_REQUEST_BUILDERS = "org.springframework.test.web.servlet.request.MockMvcRequestBuilders"
     const val MOCK_MVC = "org.springframework.test.web.servlet.MockMvc"

@@ -9,7 +9,6 @@ import com.explyt.spring.core.service.SpringSearchService
 import com.explyt.spring.test.ExplytKotlinLightTestCase
 import com.explyt.spring.test.TestLibrary
 import com.intellij.openapi.util.registry.Registry
-import junit.framework.TestCase
 
 class SpringDataPackageScanServiceTest : ExplytKotlinLightTestCase() {
     override val libraries: Array<TestLibrary> = arrayOf(
@@ -29,14 +28,14 @@ class SpringDataPackageScanServiceTest : ExplytKotlinLightTestCase() {
     fun testDifferentPackage() {
         myFixture.copyDirectoryToProject("service/jpa-data", "")
         val allActiveBeans = SpringSearchService.getInstance(project).getAllActiveBeans(module)
-        TestCase.assertNotNull(allActiveBeans)
-        TestCase.assertTrue(allActiveBeans.any { it.qualifiedName?.contains("TestRepo") == true })
+        assertNotNull(allActiveBeans)
+        assertTrue(allActiveBeans.any { it.qualifiedName?.contains("TestRepo") == true })
     }
 
     fun testDefaultPackage() {
         myFixture.copyDirectoryToProject("service/jpa-data-default", "")
         val allActiveBeans = SpringSearchService.getInstance(project).getAllActiveBeans(module)
-        TestCase.assertNotNull(allActiveBeans)
-        TestCase.assertTrue(allActiveBeans.none { it.qualifiedName?.contains("TestRepo") == true })
+        assertNotNull(allActiveBeans)
+        assertTrue(allActiveBeans.none { it.qualifiedName?.contains("TestRepo") == true })
     }
 }

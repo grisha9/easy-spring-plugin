@@ -201,11 +201,8 @@
                                         implementationClass="com.explyt.spring.web.providers.RouterEndpointActionsLineMarkerProvider"/>
         <codeInsight.lineMarkerProvider language="UAST"
                                         implementationClass="com.explyt.spring.web.providers.CoRouterEndpointActionsLineMarkerProvider"/>
-        <codeInsight.lineMarkerProvider language="UAST"
-                                        implementationClass="com.explyt.spring.web.providers.HttpExchangeEndpointActionsLineMarkerProvider"/>
 
-        <codeInsight.lineMarkerProvider language="UAST"
-                                        implementationClass="com.explyt.spring.web.providers.RetrofitEndpointActionsLineMarkerProvider"/>
+
 
         <runLineMarkerContributor language="yaml"
                                   implementationClass="com.explyt.spring.web.providers.YamlRunEndpointLineMarkerProvider"/>
@@ -217,6 +214,8 @@
                                   implementationClass="com.explyt.spring.web.providers.EndpointRunLineMarkerProvider"/>
         <runLineMarkerContributor language="UAST"
                                   implementationClass="com.explyt.spring.web.providers.JaxRsRunLineMarkerProvider"/>
+        <runLineMarkerContributor language="UAST"
+                                  implementationClass="com.explyt.spring.web.providers.HttpExchangeEndpointActionsLineMarkerProvider"/>
         <runLineMarkerContributor language="UAST"
                                   implementationClass="com.explyt.spring.web.providers.RetrofitRunLineMarkerProvider"/>
         <runLineMarkerContributor language="HTTP-EXPLYT"
