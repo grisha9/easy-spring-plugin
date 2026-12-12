@@ -77,6 +77,26 @@ class SpringSearchService(private val project: Project) {
         }
     }
 
+    fun searchLibraryBeans(module: Module): List<PsiBean> {
+        synchronized(getMutexString(MutexType.SEARCH, module)) {
+            return cachedValuesManager.getCachedValue(module) {
+                val beans = searchBeanPsiClassesByComponentAnnotationLibraryScopeCached(module)
+                val psiMethods = beans.asSequence()
+                    .map { it.psiClass }
+                    .filter { it.isValid }
+                    .flatMap { getMethodBeans(it) }
+                    .filter { isActive(it) }
+                    .toSet()
+                val extractBeanMethods = extractMethodBeans(psiMethods)
+
+                val value = beans + extractBeanMethods
+                CachedValueProvider.Result(
+                    value.toList(), ModificationTrackerManager.getInstance(project).getLibraryTracker()
+                )
+            }
+        }
+    }
+
     fun getStaticBeans(module: Module): Set<PsiBean> {
         synchronized(getMutexString(MutexType.SEARCH, module)) {
             return cachedValuesManager.getCachedValue(module) {
@@ -370,8 +390,12 @@ class SpringSearchService(private val project: Project) {
     }
 
     private fun searchComponentPsiClassesByBeanMethods(module: Module): Set<PsiBean> {
-        return getComponentBeanPsiMethods(module)
-            .asSequence()
+        val componentBeanPsiMethods = getComponentBeanPsiMethods(module)
+        return extractMethodBeans(componentBeanPsiMethods)
+    }
+
+    private fun extractMethodBeans(psiMethods: Collection<PsiMethod>): Set<PsiBean> {
+        return psiMethods.asSequence()
             .flatMap { method ->
                 // for array created separated method: searchArrayComponentPsiClassesByBeanMethods
                 method.returnType?.resolvedPsiClass?.let { psiClass ->
