@@ -25,6 +25,8 @@ import com.explyt.util.ExplytKotlinUtil.mapToSet
 import com.explyt.util.ExplytPsiUtil.allSupers
 import com.explyt.util.ExplytPsiUtil.isAnnotatedBy
 import com.explyt.util.ExplytPsiUtil.isMetaAnnotatedBy
+import com.explyt.util.ModuleUtil
+import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.codeInsight.daemon.RelatedItemLineMarkerInfo
 import com.intellij.codeInsight.daemon.RelatedItemLineMarkerProvider
 import com.intellij.codeInsight.navigation.NavigationGutterIconBuilder
@@ -36,6 +38,15 @@ import org.jetbrains.uast.*
 import java.util.function.Supplier
 
 class SpringBeanLineMarkerProviderNativeLibrary : RelatedItemLineMarkerProvider() {
+
+    override fun collectSlowLineMarkers(
+        elements: MutableList<out PsiElement>,
+        result: MutableCollection<in LineMarkerInfo<*>>
+    ) {
+        if (ModuleUtil.findModuleForPsiElement(elements) == null) {
+            super.collectSlowLineMarkers(elements, result)
+        }
+    }
 
     override fun collectNavigationMarkers(
         element: PsiElement,
