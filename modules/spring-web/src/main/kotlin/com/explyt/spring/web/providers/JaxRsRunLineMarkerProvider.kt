@@ -5,29 +5,36 @@
 
 package com.explyt.spring.web.providers
 
+import com.explyt.spring.core.SpringIcons
 import com.explyt.spring.core.util.SpringCoreUtil.isMapWithStringKey
 import com.explyt.spring.web.SpringWebBundle
 import com.explyt.spring.web.WebEeClasses
-import com.explyt.spring.web.editor.openapi.OpenApiUtils.getServerFromPath
-import com.explyt.spring.web.editor.openapi.OpenApiUtils.isAbsolutePath
+import com.explyt.spring.web.action.openapi.JaxRsEndpointSwaggerAction
+import com.explyt.spring.web.editor.openapi.OpenApiUtils
+import com.explyt.spring.web.inspections.quickfix.AddEndpointToOpenApiIntention.EndpointInfo
 import com.explyt.spring.web.service.SpringWebEndpointsSearcher
-import com.explyt.spring.web.util.OpenApiFileUtil.Companion.DEFAULT_SERVER
 import com.explyt.spring.web.util.SpringWebUtil
 import com.explyt.spring.web.util.SpringWebUtil.PathArgumentInfo
+import com.explyt.spring.web.util.SpringWebUtil.collectJaxRsArgumentInfos
+import com.explyt.spring.web.util.SpringWebUtil.getJaxRsConsumes
+import com.explyt.spring.web.util.SpringWebUtil.getJaxRsHttpMethods
+import com.explyt.spring.web.util.SpringWebUtil.getJaxRsProduces
 import com.explyt.spring.web.util.SpringWebUtil.getTypeFqn
-import com.explyt.spring.web.util.SpringWebUtil.simplifyUrl
 import com.explyt.util.ExplytPsiUtil.isMetaAnnotatedBy
 import com.explyt.util.ExplytPsiUtil.isOptional
+import com.explyt.util.ExplytUastUtil.getCommentText
+import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.icons.AllIcons
+import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleUtilCore
-import com.intellij.psi.PsiClass
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
+import com.intellij.psi.SmartPointerManager
 import org.jetbrains.uast.UClass
 import org.jetbrains.uast.UMethod
-import org.jetbrains.uast.getContainingUClass
 import org.jetbrains.uast.getUParentForIdentifier
 
 class JaxRsRunLineMarkerProvider : RunLineMarkerContributor() {
@@ -35,74 +42,103 @@ class JaxRsRunLineMarkerProvider : RunLineMarkerContributor() {
     override fun getInfo(psiElement: PsiElement): Info? {
         val uParent = getUParentForIdentifier(psiElement) ?: return null
 
-        return when (uParent) {
-            is UMethod -> getInfo(uParent)
-            is UClass -> getInfo(uParent)
-            else -> null
+        val isTarget = when (uParent) {
+            is UMethod -> {
+                val psiMethod = uParent.javaPsi
+                psiMethod.isMetaAnnotatedBy(WebEeClasses.JAX_RS_PATH.allFqns)
+                        || psiMethod.isMetaAnnotatedBy(WebEeClasses.JAX_RS_HTTP_METHOD.allFqns)
+            }
+
+            is UClass -> uParent.javaPsi.isMetaAnnotatedBy(WebEeClasses.JAX_RS_PATH.allFqns)
+            else -> false
         }
-    }
-
-    private fun getInfo(uMethod: UMethod): Info? {
-        val psiMethod = uMethod.javaPsi
-        if (!psiMethod.isMetaAnnotatedBy(WebEeClasses.JAX_RS_PATH.allFqns)
-            && !psiMethod.isMetaAnnotatedBy(WebEeClasses.JAX_RS_HTTP_METHOD.allFqns)
-        ) return null
-
-        val module = ModuleUtilCore.findModuleForPsiElement(psiMethod) ?: return null
-        val fullPath = SpringWebUtil.getJaxRsPaths(psiMethod, module).asSequence()
-            .map { if (isAbsolutePath(it)) it else getFullPath(it, module, uMethod) }
-            .firstOrNull() ?: return null
-
-        val serverPart = getServerFromPath(fullPath) ?: return null
-        val server = if (serverPart.startsWith('/')) serverPart.substring(1) else serverPart
-        val apiPart = if (serverPart.length == fullPath.length) "/" else fullPath.substring(serverPart.length)
-        val endpointInfo = JaxRsEndpointActionsLineMarkerProvider
-            .getEndpointInfo(apiPart, uMethod, module) ?: return null
+        if (!isTarget) return null
+        val sourcePsi = uParent.sourcePsi ?: return null
 
         return Info(
             AllIcons.RunConfigurations.TestState.Run,
-            arrayOf(RunInSwaggerAction(listOf(endpointInfo), listOf(server))),
-            { SpringWebBundle.message("explyt.web.run.linemarker.swagger.title") }
-        )
-    }
-
-    private fun getFullPath(path: String, module: Module, uMethod: UMethod): String {
-        val applicationPath = SpringWebEndpointsSearcher.getInstance(module.project).getJaxRsApplicationPath(module)
-        val prefix = getClassPrefix(uMethod.getContainingUClass()?.javaPsi, module) ?: ""
-        if (isAbsolutePath(prefix)) return simplifyUrl("$prefix/$path")
-        val simplifyUrl = simplifyUrl("$applicationPath/$prefix/$path")
-        val fullPath = if (simplifyUrl.startsWith('/')) simplifyUrl.substring(1) else simplifyUrl
-        return "$DEFAULT_SERVER/$fullPath"
-    }
-
-    private fun getClassPrefix(javaPsiClass: PsiClass?, module: Module): String? {
-        val pathTargetClass = WebEeClasses.JAX_RS_PATH.getTargetClass(module)
-        return if (javaPsiClass != null && javaPsiClass.isMetaAnnotatedBy(pathTargetClass)) {
-            SpringWebUtil.getJaxRsPaths(javaPsiClass, module).firstOrNull()
-        } else null
-    }
-
-    private fun getInfo(uClass: UClass): Info? {
-        val psiClass = uClass.javaPsi
-        if (!psiClass.isMetaAnnotatedBy(WebEeClasses.JAX_RS_PATH.allFqns)) return null
-
-        val module = ModuleUtilCore.findModuleForPsiElement(psiClass) ?: return null
-
-        val jaxRsPaths = SpringWebUtil.getJaxRsPaths(psiClass, module)
-        val servers = jaxRsPaths.filter { isAbsolutePath(it) }
-
-        val endpointInfos = uClass.methods
-            .mapNotNull { JaxRsEndpointActionsLineMarkerProvider.getEndpointInfo(it) }
-
-        return Info(
-            AllIcons.RunConfigurations.TestState.Run,
-            arrayOf(RunInSwaggerAction(endpointInfos, servers)),
+            arrayOf(JaxRsEndpointSwaggerAction(SmartPointerManager.createPointer(sourcePsi))),
             { SpringWebBundle.message("explyt.web.run.linemarker.swagger.title") }
         )
     }
 
     companion object {
         const val VALUE = "value"
+
+        fun getEndpointInfo(uMethod: UMethod): EndpointInfo? {
+            ProgressManager.checkCanceled()
+
+            val psiMethod = uMethod.javaPsi
+
+            val module = ModuleUtilCore.findModuleForPsiElement(uMethod.javaPsi) ?: return null
+
+            val httpMethodTargetClass = WebEeClasses.JAX_RS_HTTP_METHOD.getTargetClass(module)
+            if (!psiMethod.isMetaAnnotatedBy(httpMethodTargetClass)) return null
+            val psiClass = psiMethod.containingClass ?: return null
+
+            val path = SpringWebUtil.getJaxRsPaths(psiMethod, module).asSequence()
+                .filter { !OpenApiUtils.isAbsolutePath(it) }
+                .firstOrNull() ?: return null
+
+            val pathTargetClass = WebEeClasses.JAX_RS_PATH.getTargetClass(module)
+            val applicationPath = SpringWebEndpointsSearcher.getInstance(module.project).getJaxRsApplicationPath(module)
+            val prefix = if (psiClass.isMetaAnnotatedBy(pathTargetClass)) {
+                SpringWebUtil.getJaxRsPaths(psiClass, module)
+                    .firstOrNull() ?: ""
+            } else {
+                ""
+            }
+            if (OpenApiUtils.isAbsolutePath(prefix)) return null
+
+            val fullPath = SpringWebUtil.simplifyUrl("$applicationPath/$prefix/$path")
+
+            return getEndpointInfo(fullPath, uMethod, module)
+        }
+
+        fun getEndpointInfo(fullPath: String, uMethod: UMethod, module: Module): EndpointInfo? {
+            val psiMethod = uMethod.javaPsi
+            val requestMethods = getJaxRsHttpMethods(psiMethod, module)
+            if (requestMethods.isEmpty()) return null
+            val className = psiMethod.containingClass?.name ?: return null
+
+            val description = uMethod.comments.firstOrNull()?.getCommentText() ?: ""
+            val returnType = uMethod.returnType
+            val returnTypeFqn = SpringWebUtil.getTypeFqn(returnType, psiMethod.language)
+
+            val argumentInfos = collectJaxRsArgumentInfos(psiMethod, module)
+            val produces = getJaxRsProduces(psiMethod, module)
+            val consumes = getJaxRsConsumes(psiMethod, module)
+
+            return EndpointInfo(
+                fullPath,
+                requestMethods,
+                psiMethod,
+                uMethod.name,
+                className,
+                description,
+                returnTypeFqn,
+                argumentInfos.pathParameters,
+                argumentInfos.queryParameters,
+                getRequestBodyInfo(psiMethod, requestMethods),
+                argumentInfos.headerParameters,
+                produces,
+                consumes
+            )
+        }
+
+        private fun getLineMarkerFor(endpointInfo: EndpointInfo, psiElement: PsiElement): LineMarkerInfo<PsiElement?> {
+            return LineMarkerInfo(
+                psiElement,
+                psiElement.textRange,
+                SpringIcons.ReadAccess,
+                { SpringWebBundle.message("explyt.spring.web.gutter.endpoint.actions.tooltip") },
+                EndpointIconGutterHandler(endpointInfo),
+                GutterIconRenderer.Alignment.RIGHT,
+                { SpringWebBundle.message("explyt.spring.web.gutter.endpoint.actions.icon.accessible") }
+            )
+        }
+
+
 
         fun getRequestBodyInfo(psiMethod: PsiMethod, requestMethods: List<String>): PathArgumentInfo? {
             if (requestMethods.size == 1 && requestMethods[0].lowercase() == "get") return null

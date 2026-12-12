@@ -7,7 +7,7 @@ package com.explyt.spring.web.providers
 
 import com.explyt.spring.web.SpringWebBundle
 import com.explyt.spring.web.SpringWebClasses
-import com.explyt.spring.web.editor.openapi.OpenApiUtils
+import com.explyt.spring.web.action.openapi.SpringEndpointSwaggerAction
 import com.explyt.spring.web.util.SpringWebUtil
 import com.explyt.util.ExplytPsiUtil.isMetaAnnotatedBy
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
@@ -30,7 +30,7 @@ class ControllerRunLineMarkerProvider : RunLineMarkerContributor() {
 
         return Info(
             AllIcons.RunConfigurations.TestState.Run,
-            arrayOf(RunEndpointInSwaggerAction(SmartPointerManager.createPointer(sourcePsi))),
+            arrayOf(SpringEndpointSwaggerAction(SmartPointerManager.createPointer(sourcePsi))),
             { SpringWebBundle.message("explyt.web.run.linemarker.swagger.title") }
         )
     }

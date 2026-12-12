@@ -26,7 +26,6 @@ import com.explyt.util.ExplytKotlinUtil.mapToList
 import com.explyt.util.ExplytPsiUtil
 import com.explyt.util.ExplytPsiUtil.isMetaAnnotatedBy
 import com.explyt.util.ExplytPsiUtil.isOptional
-import com.explyt.util.ExplytUastUtil.getCommentText
 import com.intellij.codeInsight.AnnotationUtil
 import com.intellij.codeInsight.navigation.impl.PsiTargetPresentationRenderer
 import com.intellij.json.psi.JsonProperty
@@ -38,7 +37,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.*
 import com.intellij.psi.impl.source.PsiClassReferenceType
 import com.intellij.psi.util.parentsOfType
-import org.jetbrains.kotlin.lombok.utils.decapitalize
 import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.uast.*
@@ -443,15 +441,7 @@ object SpringWebUtil {
 
 
     fun getRetrofitHttpMethod(psiMethod: PsiMethod, module: Module): HttpMethod? {
-        for (httpMethodAnnotationFqn in listOf(
-            "retrofit2.http.GET",
-            "retrofit2.http.PATCH",
-            "retrofit2.http.DELETE",
-            "retrofit2.http.HEAD",
-            "retrofit2.http.OPTIONS",
-            "retrofit2.http.POST",
-            "retrofit2.http.PUT"
-        )) {
+        for (httpMethodAnnotationFqn in SpringWebClasses.RETROFIT_HTTP_METHODS) {
             if (psiMethod.isMetaAnnotatedBy(httpMethodAnnotationFqn)) {
                 val httpMethodMah = MetaAnnotationsHolder.of(module, httpMethodAnnotationFqn)
                 val path = httpMethodMah.getAnnotationMemberValues(psiMethod, "value")
