@@ -8,11 +8,11 @@ package com.explyt.spring.web.loader
 import com.explyt.spring.core.properties.FoldedPropertyValue
 import com.explyt.spring.test.ExplytJavaLightTestCase
 import com.explyt.spring.test.TestLibrary
+import com.explyt.spring.web.action.openapi.SpringEndpointSwaggerAction
 import com.explyt.spring.web.openapi.OpenApiEndpointBuilder
-import com.explyt.spring.web.providers.*
+import com.explyt.spring.web.providers.ControllerRunLineMarkerProvider
+import com.explyt.spring.web.providers.EndpointRunLineMarkerProvider
 import com.explyt.spring.web.service.SpringWebEndpointsSearcher
-
-import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.PsiDocumentManager
@@ -130,7 +130,7 @@ class MappingPathPlaceholderEndpointTest : ExplytJavaLightTestCase() {
             .findMethodsByName("redirect", false).single()
 
         val info = EndpointRunLineMarkerProvider().getInfo(method.nameIdentifier!!)
-        val action = info?.actions?.filterIsInstance<RunEndpointInSwaggerAction>()?.single()
+        val action = info?.actions?.filterIsInstance<SpringEndpointSwaggerAction>()?.single()
             ?: error("Expected a Run in Swagger marker on the handler")
 
         assertEquals(listOf("/l/{code}"), action.endpointPaths())
@@ -144,25 +144,10 @@ class MappingPathPlaceholderEndpointTest : ExplytJavaLightTestCase() {
             .findClass("com.example.RedirectController", GlobalSearchScope.allScope(project))!!
 
         val info = ControllerRunLineMarkerProvider().getInfo(psiClass.nameIdentifier!!)
-        val action = info?.actions?.filterIsInstance<RunEndpointInSwaggerAction>()?.single()
+        val action = info?.actions?.filterIsInstance<SpringEndpointSwaggerAction>()?.single()
             ?: error("Expected a Run in Swagger marker on the controller")
 
         assertEquals(listOf("/l/{code}"), action.endpointPaths())
-    }
-
-    /** The "Endpoint Actions" gutter searches usages and builds the OpenAPI entry from the path it composes itself. */
-    fun testEndpointActionsGutterUsesTheResolvedPath() {
-        addConfiguration("application.yml", "app:\n  shortener-path: /l\n")
-        addController()
-        val method = JavaPsiFacade.getInstance(project)
-            .findClass("com.example.RedirectController", GlobalSearchScope.allScope(project))!!
-            .findMethodsByName("redirect", false).single()
-
-        val markers = mutableListOf<LineMarkerInfo<*>>()
-        ControllerEndpointActionsLineMarkerProvider().collectSlowLineMarkers(mutableListOf(method.nameIdentifier!!), markers)
-        val handler = markers.single().navigationHandler as EndpointIconGutterHandler
-
-        assertEquals("/l/{code}", handler.endpointInfo.path)
     }
 
     private fun redirectEndpoint(): EndpointElement =

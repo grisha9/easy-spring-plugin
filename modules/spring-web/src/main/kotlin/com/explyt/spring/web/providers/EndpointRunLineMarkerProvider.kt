@@ -8,6 +8,7 @@ package com.explyt.spring.web.providers
 import com.explyt.spring.core.completion.properties.DefinedConfigurationPropertiesSearch
 import com.explyt.spring.web.SpringWebBundle
 import com.explyt.spring.web.SpringWebClasses
+import com.explyt.spring.web.action.openapi.SpringEndpointSwaggerAction
 import com.explyt.spring.web.editor.openapi.OpenApiUtils
 import com.explyt.spring.web.util.OpenApiFileUtil.Companion.DEFAULT_SERVER
 import com.explyt.spring.web.util.OpenApiFileUtil.Companion.DEFAULT_SERVER_HOST
@@ -32,7 +33,7 @@ class EndpointRunLineMarkerProvider : RunLineMarkerContributor() {
 
         return Info(
             AllIcons.RunConfigurations.TestState.Run,
-            arrayOf(RunEndpointInSwaggerAction(SmartPointerManager.createPointer(sourcePsi))),
+            arrayOf(SpringEndpointSwaggerAction(SmartPointerManager.createPointer(sourcePsi))),
             { SpringWebBundle.message("explyt.web.run.linemarker.swagger.title") }
         )
     }

@@ -7,6 +7,10 @@ package com.explyt.spring.web.providers
 
 import com.explyt.spring.test.ExplytKotlinLightTestCase
 import com.explyt.spring.test.TestLibrary
+import com.explyt.spring.web.action.openapi.HttpExchangeEndpointSwaggerAction
+import com.explyt.spring.web.action.openapi.JaxRsEndpointSwaggerAction
+import com.explyt.spring.web.action.openapi.RetrofitEndpointSwaggerAction
+import com.explyt.spring.web.action.openapi.SpringEndpointSwaggerAction
 import com.explyt.spring.web.editor.openapi.OpenApiUtils
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.json.psi.JsonFile
@@ -43,6 +47,67 @@ class OpenApiPreviewEditorGutterTest : ExplytKotlinLightTestCase() {
     fun testJaxRsResourceMethodHasRunInSwaggerGutterWithPreviewEditor() {
         assertTrue(isPreviewEditorRegistered())
         assertTrue(JaxRsRunLineMarkerProvider().getInfo(jaxRsResourceMethodName()).hasRunInSwagger())
+    }
+
+    fun testJaxRsResourceMethodRunInSwaggerBuildsEndpointOnClick() {
+        val action = JaxRsRunLineMarkerProvider().getInfo(jaxRsResourceMethodName())
+            ?.actions?.filterIsInstance<JaxRsEndpointSwaggerAction>()?.single()
+            ?: error("Expected a Run in Swagger marker on the resource method")
+
+        assertEquals(listOf("/api/vets"), action.endpointPaths())
+    }
+
+    fun testJaxRsResourceClassRunInSwaggerBuildsEndpointsOnClick() {
+        jaxRsResourceMethodName()
+        val action = JaxRsRunLineMarkerProvider().getInfo(myFixture.findClass("com.example.VetResource").nameIdentifier!!)
+            ?.actions?.filterIsInstance<JaxRsEndpointSwaggerAction>()?.single()
+            ?: error("Expected a Run in Swagger marker on the resource class")
+
+        assertEquals(listOf("/api/vets"), action.endpointPaths())
+    }
+
+    fun testHttpExchangeMethodRunInSwaggerBuildsEndpointOnClick() {
+        val action = HttpExchangeEndpointActionsLineMarkerProvider().getInfo(httpExchangeMethodName())
+            ?.actions?.filterIsInstance<HttpExchangeEndpointSwaggerAction>()?.single()
+            ?: error("Expected a Run in Swagger marker on the @HttpExchange method")
+
+        assertEquals(listOf("/api/vets"), action.endpointPaths())
+    }
+
+    fun testHttpExchangeMethodHasNoRunInSwaggerGutterWithoutPreviewEditor() {
+        val methodName = httpExchangeMethodName()
+        assertTrue(
+            "Precondition: the gutter is shown while the preview editor is registered",
+            HttpExchangeEndpointActionsLineMarkerProvider().getInfo(methodName).hasRunInSwagger()
+        )
+        maskPreviewEditorProvider()
+
+        assertFalse(
+            "Run in Swagger must be hidden without the OpenAPI preview editor",
+            HttpExchangeEndpointActionsLineMarkerProvider().getInfo(methodName).hasRunInSwagger()
+        )
+    }
+
+    fun testRetrofitMethodRunInSwaggerBuildsEndpointOnClick() {
+        val action = RetrofitRunLineMarkerProvider().getInfo(retrofitMethodName())
+            ?.actions?.filterIsInstance<RetrofitEndpointSwaggerAction>()?.single()
+            ?: error("Expected a Run in Swagger marker on the Retrofit method")
+
+        assertEquals(listOf("/api/vets/{id}"), action.endpointPaths())
+    }
+
+    fun testRetrofitMethodHasNoRunInSwaggerGutterWithoutPreviewEditor() {
+        val methodName = retrofitMethodName()
+        assertTrue(
+            "Precondition: the gutter is shown while the preview editor is registered",
+            RetrofitRunLineMarkerProvider().getInfo(methodName).hasRunInSwagger()
+        )
+        maskPreviewEditorProvider()
+
+        assertFalse(
+            "Run in Swagger must be hidden without the OpenAPI preview editor",
+            RetrofitRunLineMarkerProvider().getInfo(methodName).hasRunInSwagger()
+        )
     }
 
     fun testYamlOperationHasOpenInUiGutterWithPreviewEditor() {
@@ -153,7 +218,10 @@ class OpenApiPreviewEditorGutterTest : ExplytKotlinLightTestCase() {
     }
 
     private fun RunLineMarkerContributor.Info?.hasRunInSwagger(): Boolean =
-        this?.actions.orEmpty().any { it is RunInSwaggerAction || it is RunEndpointInSwaggerAction }
+        this?.actions.orEmpty().any {
+            it is SpringEndpointSwaggerAction || it is JaxRsEndpointSwaggerAction
+                    || it is HttpExchangeEndpointSwaggerAction || it is RetrofitEndpointSwaggerAction
+        }
 
     private fun RunLineMarkerContributor.Info?.hasOpenInUi(): Boolean =
         this?.actions.orEmpty().any { it.templateText == "Open in UI" }
@@ -236,6 +304,51 @@ class OpenApiPreviewEditorGutterTest : ExplytKotlinLightTestCase() {
         )
         return myFixture.findClass("com.example.VetResource")
             .findMethodsByName("vets", false).single().nameIdentifier!!
+    }
+
+    private fun httpExchangeMethodName(): PsiElement {
+        myFixture.addFileToProject(
+            "com/example/VetClient.java", """
+            package com.example;
+
+            import org.springframework.web.service.annotation.GetExchange;
+            import org.springframework.web.service.annotation.HttpExchange;
+
+            @HttpExchange("/api")
+            public interface VetClient {
+                @GetExchange("/vets")
+                String vets();
+            }
+            """.trimIndent()
+        )
+        return myFixture.findClass("com.example.VetClient")
+            .findMethodsByName("vets", false).single().nameIdentifier!!
+    }
+
+    private fun retrofitMethodName(): PsiElement {
+        myFixture.addFileToProject(
+            "retrofit2/http/GET.java", """
+            package retrofit2.http;
+
+            import java.lang.annotation.*;
+
+            @Target(ElementType.METHOD) @Retention(RetentionPolicy.RUNTIME) public @interface GET { String value() default ""; }
+            """.trimIndent()
+        )
+        myFixture.addFileToProject(
+            "com/example/VetApi.java", """
+            package com.example;
+
+            import retrofit2.http.GET;
+
+            public interface VetApi {
+                @GET("api/vets/{id}?full=true")
+                String vet();
+            }
+            """.trimIndent()
+        )
+        return myFixture.findClass("com.example.VetApi")
+            .findMethodsByName("vet", false).single().nameIdentifier!!
     }
 
     private fun jaxRsAnnotation(name: String, declaration: String) {
