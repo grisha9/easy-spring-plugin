@@ -10,6 +10,7 @@ import com.explyt.spring.core.statistic.StatisticService
 import com.explyt.spring.web.SpringWebBundle
 import com.explyt.spring.web.openapi.OpenApiEndpointBuilder
 import com.explyt.spring.web.openapi.OpenApiEndpointBuilder.EndpointWithServer
+import com.explyt.spring.web.openapi.generator.OpenApiSpecificationGenerator
 import com.explyt.spring.web.util.OpenApiFileUtil
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.AnAction
@@ -36,7 +37,7 @@ class RunEndpointInSwaggerAction(
         StatisticService.getInstance().addActionUsage(StatisticActionId.GUTTER_OPENAPI_CONTROLLER_OPEN_IN_SWAGGER)
 
         OpenApiFileUtil.INSTANCE.createAndShowAsync(project, TextEditorWithPreview.Layout.SHOW_PREVIEW) {
-            buildEndpoints()
+            buildEndpoints()?.let { OpenApiSpecificationGenerator().addEndpoints(it).buildText() }
         }
     }
 

@@ -396,13 +396,17 @@ class OpenApiSchemaResolver(
         for (field in cls.fields) {
             if (field is PsiEnumConstant) continue
             if (field.hasModifierProperty(PsiModifier.STATIC) || field.hasModifierProperty(PsiModifier.TRANSIENT)) continue
-            val candidate = candidate(field.name)
+            val lombokGetter = hasLombokPublicGetter(cls, field)
+            val candidate = candidate(if (lombokGetter) lombokPropertyName(field) else field.name)
             candidate.owners += field
             if (candidate.type == null) {
                 candidate.type = field.type
                 candidate.substitutor = substitutor
             }
-            if (field.hasModifierProperty(PsiModifier.PUBLIC) || field.hasAnnotation(OpenApiPsiUtil.JSON_PROPERTY)) {
+            if (lombokGetter
+                || field.hasModifierProperty(PsiModifier.PUBLIC)
+                || field.hasAnnotation(OpenApiPsiUtil.JSON_PROPERTY)
+            ) {
                 candidate.visible = true
             }
         }
@@ -427,6 +431,28 @@ class OpenApiSchemaResolver(
             candidate.type = method.returnType
             candidate.substitutor = substitutor
         }
+    }
+
+    /**
+     * Whether Lombok generates a public getter for [field] (`@Data`, `@Value`, `@Getter` on the class or the field).
+     * Read from the annotations rather than from augmented methods, so it works without the Lombok IDE plugin.
+     */
+    private fun hasLombokPublicGetter(cls: PsiClass, field: PsiField): Boolean {
+        if (field.name.startsWith("$")) return false
+        field.findAnnotation(OpenApiPsiUtil.LOMBOK_GETTER)?.let { return isPublicLombokAccess(it) }
+        cls.findAnnotation(OpenApiPsiUtil.LOMBOK_GETTER)?.let { return isPublicLombokAccess(it) }
+        return cls.hasAnnotation(OpenApiPsiUtil.LOMBOK_GETTERS_FOR_CLASS)
+    }
+
+    private fun isPublicLombokAccess(getter: PsiAnnotation): Boolean =
+        getter.enumAttr("value").let { it == null || it == "PUBLIC" }
+
+    /** Lombok names the getter of a primitive `boolean isActive` field `isActive()`, so the property is `active`. */
+    private fun lombokPropertyName(field: PsiField): String {
+        val name = field.name
+        val isBooleanIsPrefixed = field.type == PsiTypes.booleanType()
+                && name.length > 2 && name.startsWith("is") && name[2].isUpperCase()
+        return if (isBooleanIsPrefixed) name.substring(2).replaceFirstChar { it.lowercaseChar() } else name
     }
 
     private fun primaryConstructorParameters(cls: PsiClass): List<PsiParameter> {

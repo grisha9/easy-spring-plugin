@@ -39,9 +39,9 @@ object ModuleUtil {
             .contentEntries.asSequence()
             .flatMap { contentEntry ->
                 contentEntry.sourceFolders.asSequence().mapNotNull { it.file }
-            }.filter {
+            }.firstOrNull {
                 VfsUtil.isAncestor(it, vf, false)
-            }.firstOrNull()
+            }
     }
 
     fun getContentRootFile(psiElement: PsiElement): VirtualFile? {
