@@ -209,6 +209,10 @@ internal object OpenApiPsiUtil {
     val SWAGGER_API_RESPONSE = setOf("$SWAGGER.responses.ApiResponse")
     val SWAGGER_API_RESPONSES = setOf("$SWAGGER.responses.ApiResponses")
 
+    /** Lombok annotations that generate public getters for all instance fields of the class. */
+    val LOMBOK_GETTERS_FOR_CLASS = setOf("lombok.Data", "lombok.Value")
+    val LOMBOK_GETTER = setOf("lombok.Getter")
+
     val RESPONSE_STATUS = setOf("org.springframework.web.bind.annotation.ResponseStatus")
     val REQUEST_PART = setOf("org.springframework.web.bind.annotation.RequestPart")
     val MODEL_ATTRIBUTE = setOf("org.springframework.web.bind.annotation.ModelAttribute")
