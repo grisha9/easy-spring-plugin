@@ -21,6 +21,11 @@ import org.jetbrains.kotlin.idea.base.util.projectScope
 
 object ModuleUtil {
 
+    fun findModuleForPsiElement(elements: List<PsiElement>): Module? {
+        return elements.firstOrNull()
+            ?.let { ModuleUtilCore.findModuleForPsiElement(it) }
+    }
+
     fun findByPsiElement(psiElement: PsiElement): Module? {
         return ModuleUtilCore.findModuleForPsiElement(psiElement)
             ?: psiElement.containingFile?.originalFile?.let { ModuleUtilCore.findModuleForPsiElement(it) }

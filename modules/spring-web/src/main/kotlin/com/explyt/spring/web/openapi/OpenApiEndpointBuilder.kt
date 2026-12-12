@@ -21,7 +21,6 @@ import com.explyt.spring.web.util.SpringWebUtil.removeParams
 import com.explyt.spring.web.util.SpringWebUtil.simplifyUrl
 import com.explyt.util.ExplytPsiUtil.isMetaAnnotatedBy
 import com.explyt.util.ExplytUastUtil.getCommentText
-import com.explyt.util.lowercaseFirstChar
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.openapi.progress.ProgressManager
@@ -140,7 +139,7 @@ object OpenApiEndpointBuilder {
             requestMethods,
             psiMethod,
             uMethod.name,
-            controllerName.replace("controller", "", true).lowercaseFirstChar(),
+            controllerName.replace("controller", "", true),
             description,
             returnTypeFqn,
             collectPathVariables(psiMethod),
