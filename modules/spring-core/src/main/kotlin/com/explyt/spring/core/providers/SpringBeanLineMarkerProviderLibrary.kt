@@ -34,7 +34,7 @@ import com.intellij.psi.util.InheritanceUtil
 import org.jetbrains.uast.*
 import java.util.function.Supplier
 
-class SpringBeanLineMarkerProviderNativeLibrary : RelatedItemLineMarkerProvider() {
+class SpringBeanLineMarkerProviderLibrary : RelatedItemLineMarkerProvider() {
 
     override fun collectSlowLineMarkers(
         elements: MutableList<out PsiElement>,
