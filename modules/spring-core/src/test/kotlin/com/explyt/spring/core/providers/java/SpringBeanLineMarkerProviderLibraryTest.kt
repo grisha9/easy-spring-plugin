@@ -26,7 +26,7 @@ import com.intellij.psi.search.GlobalSearchScope
  */
 private val BEAN_ICONS = setOf(SpringIcons.SpringBean, SpringIcons.springBeanInactive, SpringIcons.SpringBeanDependencies)
 
-class SpringBeanLineMarkerProviderNativeLibraryTest : ExplytJavaLightTestCase() {
+class SpringBeanLineMarkerProviderLibraryTest : ExplytJavaLightTestCase() {
     override val libraries: Array<TestLibrary> = arrayOf(TestLibrary.springContextWithSources_6_0_7)
 
     fun testBeanMethodGutterInLibraryConfiguration() {
