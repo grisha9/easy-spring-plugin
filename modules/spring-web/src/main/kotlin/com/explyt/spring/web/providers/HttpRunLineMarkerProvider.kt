@@ -37,7 +37,7 @@ class HttpRunLineMarkerProvider : RunLineMarkerContributor() {
         val line = httpRequest.getLineNumber(true)
 
         return Info(
-            object : AnAction({ "Run request" }, AllIcons.RunConfigurations.TestState.Run) {
+            object : AnAction({ "Run Request" }, AllIcons.RunConfigurations.TestState.Run) {
                 override fun actionPerformed(e: AnActionEvent) {
                     HttpRunFileAction.runHttpCommand(httpRequest.project, file, line)
                 }

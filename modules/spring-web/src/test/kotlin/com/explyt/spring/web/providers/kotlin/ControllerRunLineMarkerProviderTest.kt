@@ -5,10 +5,10 @@
 
 package com.explyt.spring.web.providers.kotlin
 
+import com.explyt.spring.core.SpringIcons
 import com.explyt.spring.test.ExplytKotlinLightTestCase
 import com.explyt.spring.test.TestLibrary
 import com.intellij.codeInsight.daemon.LineMarkerInfo
-import com.intellij.icons.AllIcons
 import org.jetbrains.kotlin.test.TestMetadata
 
 private const val TEST_DATA_PATH = "providers/linemarkers"
@@ -31,7 +31,7 @@ class ControllerRunLineMarkerProviderTest : ExplytKotlinLightTestCase() {
         myFixture.doHighlighting()
 
         val lineMarkers = myFixture.findAllGutters()
-            .filter { it.icon == AllIcons.RunConfigurations.TestState.Run }
+            .filter { it.icon == SpringIcons.HttpWeb }
 
         assertEquals(2, lineMarkers.size)
 
@@ -48,7 +48,7 @@ class ControllerRunLineMarkerProviderTest : ExplytKotlinLightTestCase() {
         myFixture.doHighlighting()
 
         val lineMarkers = myFixture.findAllGutters()
-            .filter { it.icon == AllIcons.RunConfigurations.TestState.Run }
+            .filter { it.icon == SpringIcons.HttpWeb }
 
         assertEquals(2, lineMarkers.size)
 
