@@ -26,7 +26,6 @@ import com.explyt.util.ExplytUastUtil.getCommentText
 import com.explyt.util.lowercaseFirstChar
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
-import com.intellij.icons.AllIcons
 import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleUtilCore
@@ -58,7 +57,7 @@ class JaxRsRunLineMarkerProvider : RunLineMarkerContributor() {
         val sourcePsi = uParent.sourcePsi ?: return null
 
         return Info(
-            AllIcons.RunConfigurations.TestState.Run,
+            SpringIcons.HttpWeb,
             arrayOf(JaxRsEndpointSwaggerAction(SmartPointerManager.createPointer(sourcePsi))),
             { SpringWebBundle.message("explyt.web.run.linemarker.swagger.title") }
         )

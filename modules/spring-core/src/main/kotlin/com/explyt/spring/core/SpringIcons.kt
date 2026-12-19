@@ -30,4 +30,5 @@ object SpringIcons {
     val SpringUpdate = LayeredIcon.layeredIcon(arrayOf(SpringBoot, RefreshChanges))
     val SpringBootToolWindow = load("com/explyt/spring/core/icons/springToolWindow.svg")
     val Hibernate = load("com/explyt/spring/core/icons/hibernate.svg")
+    val HttpWeb = load("com/explyt/spring/core/icons/httpRequestsRunConfiguration.svg")
 }

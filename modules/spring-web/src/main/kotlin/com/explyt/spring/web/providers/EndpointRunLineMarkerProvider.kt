@@ -5,6 +5,7 @@
 
 package com.explyt.spring.web.providers
 
+import com.explyt.spring.core.SpringIcons
 import com.explyt.spring.core.completion.properties.DefinedConfigurationPropertiesSearch
 import com.explyt.spring.web.SpringWebBundle
 import com.explyt.spring.web.SpringWebClasses
@@ -15,7 +16,6 @@ import com.explyt.spring.web.util.OpenApiFileUtil.Companion.DEFAULT_SERVER_HOST
 import com.explyt.spring.web.util.SpringWebUtil
 import com.explyt.util.ExplytPsiUtil.isMetaAnnotatedBy
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
-import com.intellij.icons.AllIcons
 import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.psi.PsiElement
 import com.intellij.psi.SmartPointerManager
@@ -32,7 +32,7 @@ class EndpointRunLineMarkerProvider : RunLineMarkerContributor() {
         val sourcePsi = uMethod.sourcePsi ?: return null
 
         return Info(
-            AllIcons.RunConfigurations.TestState.Run,
+            SpringIcons.HttpWeb,
             arrayOf(SpringEndpointSwaggerAction(SmartPointerManager.createPointer(sourcePsi))),
             { SpringWebBundle.message("explyt.web.run.linemarker.swagger.title") }
         )
