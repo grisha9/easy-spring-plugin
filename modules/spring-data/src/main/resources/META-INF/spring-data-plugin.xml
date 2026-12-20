@@ -85,6 +85,11 @@
                 implementation="com.explyt.spring.data.providers.JdbcClientReferenceContributor"
                 language="UAST"/>
 
+        <toolWindow id="Easy Spring DB"
+                    anchor="right"
+                    icon="AllIcons.Nodes.DataTables"
+                    factoryClass="com.explyt.spring.data.db.DbToolWindowFactory"/>
+
     </extensions>
 
     <extensions defaultExtensionNs="com.explyt">
