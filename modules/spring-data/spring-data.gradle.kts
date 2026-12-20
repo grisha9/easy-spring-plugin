@@ -44,6 +44,7 @@ val defaultIdeaVersion: String by rootProject
 dependencies {
     implementation(springCoreProject)
     implementation(jpaProject)
+    implementation(fileTree("libs") { include("*.jar") })
 
     intellijPlatform {
         intellijIdea(defaultIdeaVersion) {
