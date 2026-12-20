@@ -32,6 +32,7 @@
         <module>classpath-lib</module>
         <module>java-agent-quarkus</module>
         <module>explyt-context-holder</module>
+        <module>easy-db</module>
     </modules>
 
     <packaging>pom</packaging>

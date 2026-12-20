@@ -19,9 +19,12 @@ import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.SimpleToolWindowPanel
 import com.intellij.ui.CollectionListModel
 import com.intellij.ui.DoubleClickListener
+import com.intellij.ui.PopupHandler
 import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
+import java.awt.Component
+import java.awt.Point
 import java.awt.event.MouseEvent
 
 class DbToolWindow(private val project: Project) : SimpleToolWindowPanel(true) {
@@ -40,10 +43,26 @@ class DbToolWindow(private val project: Project) : SimpleToolWindowPanel(true) {
         }.installOn(connectionsList)
         setContent(JBScrollPane(connectionsList))
 
-        val actionGroup = DefaultActionGroup(CreateConnectionAction(), EditConnectionAction(), RemoveConnectionAction())
-        val actionToolbar = ActionManager.getInstance().createActionToolbar("EasytDbToolWindow", actionGroup, true)
+        val editAction = EditConnectionAction()
+        val removeAction = RemoveConnectionAction()
+        val runAction = RunDbProcessAction(project) { connectionsList.selectedValue }
+        val actionManager = ActionManager.getInstance()
+        val actionGroup = DefaultActionGroup(CreateConnectionAction(), editAction, removeAction, runAction)
+        val actionToolbar = actionManager.createActionToolbar("EasytDbToolWindow", actionGroup, true)
         actionToolbar.targetComponent = this
         toolbar = actionToolbar.component
+
+        val popupGroup = DefaultActionGroup(editAction, removeAction, runAction)
+        connectionsList.addMouseListener(object : PopupHandler() {
+            override fun invokePopup(comp: Component, x: Int, y: Int) {
+                val index = connectionsList.locationToIndex(Point(x, y))
+                if (index < 0 || connectionsList.getCellBounds(index, index)?.contains(x, y) != true) return
+                connectionsList.selectedIndex = index
+                val popupMenu = actionManager.createActionPopupMenu("EasytDbToolWindowPopup", popupGroup)
+                popupMenu.setTargetComponent(connectionsList)
+                popupMenu.component.show(comp, x, y)
+            }
+        })
     }
 
     private fun otherNames(excluded: DbConnection?): Set<String> =

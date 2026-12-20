@@ -1,0 +1,8 @@
+[*.java]
+# Disable wildcard imports (set to a high number like 999)
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
+
+# Configure import grouping and order
+# * = all other imports, | = blank line, $* = static imports
+ij_java_imports_layout = *, |, javax.**, java.**, |, $*
