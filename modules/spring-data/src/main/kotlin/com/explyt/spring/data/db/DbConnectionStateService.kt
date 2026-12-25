@@ -16,7 +16,7 @@ import com.intellij.openapi.project.Project
  * Project-level storage of DB connections: `.idea/easy.db.xml`.
  * Passwords are not written to the XML file — they are kept in the IDE [PasswordSafe].
  */
-@Service(Service.Level.PROJECT)
+@Service(Service.Level.APP)
 @State(name = "Easy.Db.Connections", storages = [Storage("easy.db.xml")])
 class DbConnectionStateService : SimplePersistentStateComponent<DbConnectionsState>(DbConnectionsState()) {
 
@@ -101,7 +101,6 @@ class DbConnection : BaseState() {
     var name by string()
     var url by string()
     var username by string()
-    var driverPath by string()
-
-
+    var driverClassName by string()
+    var dbWorkDirectory by string()
 }
