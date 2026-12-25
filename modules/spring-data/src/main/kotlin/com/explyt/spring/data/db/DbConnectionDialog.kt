@@ -8,6 +8,7 @@ package com.explyt.spring.data.db
 import com.explyt.spring.data.SpringDataBundle.message
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.psi.JavaPsiFacade
@@ -36,11 +37,12 @@ class DbConnectionDialog(
     private var url = connection?.url ?: ""
     private var username = connection?.username ?: ""
     private var password = password
-    private var driverPath = connection?.driverPath ?: ""
+    private var driverClassName = connection?.driverClassName ?: ""
+    private var dbWorkDirectory = connection?.dbWorkDirectory ?: ""
 
     // Editable: the stored driver is kept even if it is not found in project libraries.
     private val driverModel = MutableCollectionComboBoxModel(
-        listOfNotNull(driverPath.ifEmpty { null }).toMutableList(), driverPath
+        listOfNotNull(driverClassName.ifEmpty { null }).toMutableList(), driverClassName
     )
 
     init {
@@ -88,6 +90,7 @@ class DbConnectionDialog(
                     when {
                         it.text.isBlank() -> error(message("explyt.spring.db.connection.name.empty"))
                         it.text.trim() in otherNames -> error(message("explyt.spring.db.connection.name.exists"))
+                        it.text.any(Char::isWhitespace) -> error(message("explyt.spring.db.connection.name.spaces"))
                         else -> null
                     }
                 }
@@ -109,7 +112,17 @@ class DbConnectionDialog(
         row(message("explyt.spring.db.connection.driver.path")) {
             comboBox(driverModel)
                 .applyToComponent { isEditable = true }
-                .bindItem(::driverPath.toNullableProperty(""))
+                .bindItem(::driverClassName.toNullableProperty(""))
+                .validationOnApply {
+                    val selected = it.editor.item as? String ?: it.selectedItem as? String
+                    if (selected.isNullOrBlank()) error(message("explyt.spring.db.connection.driver.path.empty")) else null
+                }
+                .align(AlignX.FILL)
+        }
+        row(message("explyt.spring.db.connection.work.directory")) {
+            textFieldWithBrowseButton(FileChooserDescriptorFactory.createSingleFolderDescriptor(), project)
+                .bindText(::dbWorkDirectory)
+                .comment("Optional. May be useful for SQLite for example")
                 .align(AlignX.FILL)
         }
     }
@@ -120,7 +133,8 @@ class DbConnectionDialog(
         it.name = connectionName.trim()
         it.url = url.trim()
         it.username = username.trim()
-        it.driverPath = driverPath.trim()
+        it.driverClassName = driverClassName.trim()
+        it.dbWorkDirectory = dbWorkDirectory.trim()
     }
 
     fun getPassword(): String = password
