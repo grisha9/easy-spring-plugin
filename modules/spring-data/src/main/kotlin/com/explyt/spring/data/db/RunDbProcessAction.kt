@@ -83,7 +83,7 @@ class RunDbProcessAction(
         javaParameters.workingDirectory = project.basePath
         javaParameters.classPath.add(PathUtil.getJarPathForClass(JdbcMain::class.java))
 
-        val driverClass = connection.driverPath?.trim().orEmpty()
+        val driverClass = connection.driverClassName?.trim().orEmpty()
         if (driverClass.isNotEmpty()) {
             val driverJarPath = findDriverJarPath(driverClass)
                 ?: throw ExecutionException(message("explyt.spring.db.run.driver.not.found", driverClass))
