@@ -6,6 +6,8 @@
 package com.explyt.spring.data.db
 
 import com.explyt.spring.data.SpringDataBundle.message
+import com.explyt.spring.data.db.action.CreateDbScriptAction
+import com.explyt.spring.data.db.action.RunDbProcessAction
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
@@ -19,6 +21,7 @@ import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.SimpleToolWindowPanel
 import com.intellij.ui.CollectionListModel
 import com.intellij.ui.DoubleClickListener
+import com.intellij.ui.EditorNotifications
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBScrollPane
@@ -52,7 +55,8 @@ class DbToolWindow(private val project: Project) : SimpleToolWindowPanel(true) {
         actionToolbar.targetComponent = this
         toolbar = actionToolbar.component
 
-        val popupGroup = DefaultActionGroup(editAction, removeAction, runAction)
+        val createScriptAction = CreateDbScriptAction(project) { connectionsList.selectedValue }
+        val popupGroup = DefaultActionGroup(editAction, removeAction, runAction, createScriptAction)
         connectionsList.addMouseListener(object : PopupHandler() {
             override fun invokePopup(comp: Component, x: Int, y: Int) {
                 val index = connectionsList.locationToIndex(Point(x, y))
@@ -100,9 +104,10 @@ class DbToolWindow(private val project: Project) : SimpleToolWindowPanel(true) {
             val service = DbConnectionStateService.getInstance(project)
             update(service)
             val connections = service.connections
-            application.invokeLater(
-                { connectionsModel.replaceAll(connections) }, ModalityState.any(), project.disposed
-            )
+            application.invokeLater({
+                connectionsModel.replaceAll(connections)
+                EditorNotifications.getInstance(project).updateAllNotifications()
+            }, ModalityState.any(), project.disposed)
         }
     }
 
