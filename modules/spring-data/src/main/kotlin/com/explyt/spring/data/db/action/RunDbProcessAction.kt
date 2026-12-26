@@ -3,9 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package com.explyt.spring.data.db
+package com.explyt.spring.data.db.action
 
 import com.explyt.spring.data.SpringDataBundle.message
+import com.explyt.spring.data.db.DbConnection
+import com.explyt.spring.data.db.DbConnectionStateService
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.Executor
 import com.intellij.execution.configurations.CommandLineState

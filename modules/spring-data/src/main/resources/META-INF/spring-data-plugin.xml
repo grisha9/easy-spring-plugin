@@ -12,6 +12,8 @@
                 implementation="com.explyt.spring.data.langinjection.SqlNativeSpringQueryLanguageInjector"/>
         <multiHostInjector
                 implementation="com.explyt.spring.data.langinjection.JpqNamedNativeQueryLanguageInjector"/>
+        <multiHostInjector
+                implementation="com.explyt.spring.data.langinjection.DbScriptSqlLanguageInjector"/>
         <completion.contributor language="UAST"
                                 implementationClass="com.explyt.spring.data.completion.SpringDataMethodCompletionContributor"
                                 order="before javaMemberName"/>
@@ -89,6 +91,10 @@
                     anchor="right"
                     icon="AllIcons.Nodes.DataTables"
                     factoryClass="com.explyt.spring.data.db.DbToolWindowFactory"/>
+
+        <runLineMarkerContributor language="kotlin"
+                                  implementationClass="com.explyt.spring.data.db.providers.DbScriptRunLineMarkerProvider"/>
+        <editorNotificationProvider implementation="com.explyt.spring.data.db.DbScriptEditorPanelProvider"/>
 
     </extensions>
 
