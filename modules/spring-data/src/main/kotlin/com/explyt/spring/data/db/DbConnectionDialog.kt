@@ -11,10 +11,6 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
-import com.intellij.psi.JavaPsiFacade
-import com.intellij.psi.PsiModifier
-import com.intellij.psi.search.ProjectScope
-import com.intellij.psi.search.searches.ClassInheritorsSearch
 import com.intellij.ui.MutableCollectionComboBoxModel
 import com.intellij.ui.dsl.builder.*
 import com.intellij.util.concurrency.AppExecutorUtil
@@ -57,7 +53,7 @@ class DbConnectionDialog(
 
     /** Finds all `java.sql.Driver` implementations in project libraries in background and fills the combobox. */
     private fun loadDrivers() {
-        ReadAction.nonBlocking(Callable { findDriverClasses() })
+        ReadAction.nonBlocking(Callable { DbDriverUtil.findDriverClasses(project) })
             .inSmartMode(project)
             .expireWith(disposable)
             .finishOnUiThread(ModalityState.any()) { drivers ->
@@ -68,16 +64,6 @@ class DbConnectionDialog(
                 driverModel.selectedItem = selected
             }
             .submit(AppExecutorUtil.getAppExecutorService())
-    }
-
-    private fun findDriverClasses(): List<String> {
-        val librariesScope = ProjectScope.getLibrariesScope(project)
-        val driverClass = JavaPsiFacade.getInstance(project)
-            .findClass(JDBC_DRIVER_CLASS, ProjectScope.getAllScope(project)) ?: return emptyList()
-        return ClassInheritorsSearch.search(driverClass, librariesScope, true).asSequence()
-            .filter { !it.isInterface && !it.hasModifierProperty(PsiModifier.ABSTRACT) }
-            .mapNotNull { it.qualifiedName }
-            .toList()
     }
 
     override fun createCenterPanel(): JComponent = panel {
@@ -138,8 +124,4 @@ class DbConnectionDialog(
     }
 
     fun getPassword(): String = password
-
-    private companion object {
-        const val JDBC_DRIVER_CLASS = "java.sql.Driver"
-    }
 }
