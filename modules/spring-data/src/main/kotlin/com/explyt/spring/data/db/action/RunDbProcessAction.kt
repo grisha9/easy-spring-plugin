@@ -37,28 +37,36 @@ import com.intellij.openapi.vfs.JarFileSystem
 import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.search.ProjectScope
 import com.intellij.util.PathUtil
+import com.jetbrains.rd.generator.nova.GenerationSpec.Companion.nullIfEmpty
 import ru.rzn.gmyasoedov.easy.db.JdbcMain
 import java.util.concurrent.Callable
 import javax.swing.Icon
 
 /**
- * Runs [JdbcMain] as an external java process for the selected connection and shows its output in the Run tool window.
+ * Runs [sql] with [JdbcMain] as an external java process and shows its output in the Run tool window.
  * The process uses the project JDK; the connection driver jar is added to the classpath,
- * the connection parameters are passed via environment variables.
+ * the connection parameters are passed via environment variables, [sql] is passed via the [PROPERTY_SQL] system property.
+ *
+ * [connectionName] is requested on every run, so the action may be cached while another connection is selected.
  */
 class RunDbProcessAction(
     private val project: Project,
-    private val selectedConnection: () -> DbConnection?
+    private val sql: String,
+    private val connectionName: () -> String?
 ) : DumbAwareAction(message("explyt.spring.db.connection.run"), null, AllIcons.Actions.Execute) {
 
-    override fun getActionUpdateThread() = ActionUpdateThread.EDT
-
-    override fun update(e: AnActionEvent) {
-        e.presentation.isEnabled = selectedConnection() != null
-    }
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun actionPerformed(e: AnActionEvent) {
-        val connection = selectedConnection() ?: return
+        val connection = connectionName()?.let { DbConnectionStateService.getInstance(project).getConnection(it) }
+        if (connection == null) {
+            Messages.showErrorDialog(
+                project,
+                message("explyt.spring.db.script.connection.not.selected"),
+                message("explyt.spring.db.connection.run")
+            )
+            return
+        }
         val application = ApplicationManager.getApplication()
         application.executeOnPooledThread {
             val javaParameters = try {
@@ -82,8 +90,9 @@ class RunDbProcessAction(
         val javaParameters = SimpleJavaParameters()
         javaParameters.jdk = sdk
         javaParameters.mainClass = JdbcMain::class.java.name
-        javaParameters.workingDirectory = project.basePath
+        javaParameters.workingDirectory = connection.dbWorkDirectory?.nullIfEmpty() ?: project.basePath
         javaParameters.classPath.add(PathUtil.getJarPathForClass(JdbcMain::class.java))
+        javaParameters.vmParametersList.addProperty(PROPERTY_SQL, sql)
 
         val driverClass = connection.driverClassName?.trim().orEmpty()
         if (driverClass.isNotEmpty()) {
@@ -150,6 +159,7 @@ class RunDbProcessAction(
         const val ENV_URL = "easy.spring.db.url"
         const val ENV_USER = "easy.spring.db.user"
         const val ENV_PASSWORD = "easy.spring.db.password"
+        const val PROPERTY_SQL = "easy.spring.db.sql"
 
         val LOG = logger<RunDbProcessAction>()
     }

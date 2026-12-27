@@ -28,9 +28,8 @@ public final class JdbcUtil {
         Objects.requireNonNull(sql, "sql");
 
         List<List<Object>> table = new ArrayList<>();
-        Statement statement = connection.createStatement();
-
-        try (ResultSet rs = statement.executeQuery(sql)) {
+        try (Statement statement = connection.createStatement();
+             ResultSet rs = statement.executeQuery(sql)) {
             ResultSetMetaData meta = rs.getMetaData();
             int columnCount = meta.getColumnCount();
 
@@ -51,6 +50,60 @@ public final class JdbcUtil {
             }
         }
         return table;
+    }
+
+    // ====================== Text ======================
+
+    private static final int MAX_COLUMN_WIDTH = 60;
+
+    /** Aligned plain-text table for console output; long values are truncated. */
+    public static String toText(List<List<Object>> table) {
+        if (table == null || table.isEmpty()) return "";
+
+        int cols = table.get(0).size();
+        int[] widths = new int[cols];
+        List<String[]> cells = new ArrayList<>(table.size());
+        for (List<Object> row : table) {
+            String[] line = new String[cols];
+            for (int c = 0; c < cols; c++) {
+                line[c] = textCell(row.get(c));
+                widths[c] = Math.max(widths[c], line[c].length());
+            }
+            cells.add(line);
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int r = 0; r < cells.size(); r++) {
+            for (int c = 0; c < cols; c++) {
+                if (c > 0) sb.append(" | ");
+                String cell = cells.get(r)[c];
+                sb.append(cell);
+                pad(sb, ' ', widths[c] - cell.length());
+            }
+            sb.append('\n');
+
+            if (r == 0) {
+                for (int c = 0; c < cols; c++) {
+                    if (c > 0) sb.append("-+-");
+                    pad(sb, '-', widths[c]);
+                }
+                sb.append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String textCell(Object value) {
+        if (value == null) return "NULL";
+        String s = formatValue(value)
+                .replace("\r", "").replace("\n", "\\n").replace('\t', ' ');
+        return s.length() <= MAX_COLUMN_WIDTH
+                ? s
+                : s.substring(0, MAX_COLUMN_WIDTH - 3) + "...";
+    }
+
+    private static void pad(StringBuilder sb, char ch, int count) {
+        for (int i = 0; i < count; i++) sb.append(ch);
     }
 
     // ====================== CSV ======================
@@ -167,11 +220,9 @@ public final class JdbcUtil {
         if (value instanceof java.sql.Timestamp) {
             return ((java.sql.Timestamp) value).toInstant().toString();
         }
-        if (value instanceof java.sql.Date) {
-            return ((java.sql.Date) value).toInstant().toString();
-        }
-        if (value instanceof java.sql.Time) {
-            return ((java.sql.Time) value).toInstant().toString();
+        // java.sql.Date and java.sql.Time do not support toInstant()
+        if (value instanceof java.sql.Date || value instanceof java.sql.Time) {
+            return value.toString();
         }
         if (value instanceof java.time.LocalDateTime
                 || value instanceof java.time.LocalDate
