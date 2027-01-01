@@ -7,6 +7,7 @@ package com.explyt.spring.data.db
 
 import com.explyt.spring.data.SpringDataBundle.message
 import com.explyt.spring.data.db.action.CreateDbScriptAction
+import com.explyt.spring.data.db.action.LoadDbSchemasAction
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
@@ -54,7 +55,8 @@ class DbToolWindow(private val project: Project) : SimpleToolWindowPanel(true) {
         toolbar = actionToolbar.component
 
         val createScriptAction = CreateDbScriptAction(project) { connectionsList.selectedValue }
-        val popupGroup = DefaultActionGroup(createScriptAction, editAction, removeAction,)
+        val loadSchemasAction = LoadDbSchemasAction(project) { connectionsList.selectedValue }
+        val popupGroup = DefaultActionGroup(createScriptAction, loadSchemasAction, editAction, removeAction)
         connectionsList.addMouseListener(object : PopupHandler() {
             override fun invokePopup(comp: Component, x: Int, y: Int) {
                 val index = connectionsList.locationToIndex(Point(x, y))
