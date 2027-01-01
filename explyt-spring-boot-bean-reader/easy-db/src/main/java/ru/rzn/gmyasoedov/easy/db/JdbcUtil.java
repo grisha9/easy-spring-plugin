@@ -6,12 +6,16 @@
 package ru.rzn.gmyasoedov.easy.db;
 
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 public final class JdbcUtil {
@@ -50,6 +54,75 @@ public final class JdbcUtil {
             }
         }
         return table;
+    }
+
+    /**
+     * All schemas visible to the user, including system ones, as a single-column table with a header.
+     * MySQL drivers expose databases as JDBC catalogs and report no schemas, hence the fallback.
+     */
+    public static List<List<Object>> schemas(Connection connection) throws SQLException {
+        DatabaseMetaData metaData = connection.getMetaData();
+        List<List<Object>> table = new ArrayList<>();
+        table.add(Collections.singletonList("schema"));
+        try (ResultSet rs = metaData.getSchemas()) {
+            addColumn(table, rs, "TABLE_SCHEM");
+        }
+        if (table.size() == 1) {
+            try (ResultSet rs = metaData.getCatalogs()) {
+                addColumn(table, rs, "TABLE_CAT");
+            }
+        }
+        return table;
+    }
+
+    /**
+     * Tables, views and materialized views of the schema as a "name", "type" table with a header.
+     * The schema is one of the names returned by {@link #schemas}, i.e. a JDBC catalog for MySQL,
+     * or null to skip filtering by schema, e.g. for SQLite, which has none.
+     */
+    public static List<List<Object>> tables(Connection connection, String schema) throws SQLException {
+
+        DatabaseMetaData metaData = connection.getMetaData();
+        boolean hasSchemas;
+        try (ResultSet rs = metaData.getSchemas()) {
+            hasSchemas = rs.next();
+        }
+        String catalog = hasSchemas ? connection.getCatalog() : schema;
+        String schemaPattern = hasSchemas ? schema : null;
+        String schemaColumn = hasSchemas ? "TABLE_SCHEM" : "TABLE_CAT";
+
+        List<List<Object>> table = new ArrayList<>();
+        table.add(Arrays.asList("name", "type"));
+        // Type names differ between drivers, so all types are requested and filtered here
+        try (ResultSet rs = metaData.getTables(catalog, schemaPattern, "%", null)) {
+            while (rs.next()) {
+                String rowSchema = rs.getString(schemaColumn);
+                String name = rs.getString("TABLE_NAME");
+                String type = tableType(rs.getString("TABLE_TYPE"));
+                // '_' and '%' in the schema name act as wildcards, hence the exact comparison
+                if (type != null && (schema == null || schema.equals(rowSchema))) {
+                    table.add(Arrays.asList(name, type));
+                }
+            }
+        }
+        return table;
+    }
+
+    /** TABLE, VIEW or MATERIALIZED VIEW; null for other objects such as indexes and sequences. */
+    private static String tableType(String jdbcType) {
+        if (jdbcType == null) return null;
+        String type = jdbcType.trim().toUpperCase(Locale.ROOT);
+        if (type.endsWith("MATERIALIZED VIEW")) return "MATERIALIZED VIEW";
+        if (type.endsWith("VIEW")) return "VIEW"; // also SYSTEM VIEW, TEMPORARY VIEW
+        // also BASE TABLE, PARTITIONED TABLE, FOREIGN TABLE, SYSTEM TABLE
+        if (type.endsWith("TABLE") && !type.contains("TOAST")) return "TABLE";
+        return null;
+    }
+
+    private static void addColumn(List<List<Object>> table, ResultSet rs, String column) throws SQLException {
+        while (rs.next()) {
+            table.add(Collections.singletonList(rs.getString(column)));
+        }
     }
 
     // ====================== Text ======================
