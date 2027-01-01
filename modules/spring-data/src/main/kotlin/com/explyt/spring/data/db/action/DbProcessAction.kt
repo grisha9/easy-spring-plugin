@@ -6,8 +6,10 @@
 package com.explyt.spring.data.db.action
 
 import com.explyt.spring.data.SpringDataBundle.message
+import com.explyt.spring.data.db.DB
 import com.explyt.spring.data.db.DbConnection
 import com.explyt.spring.data.db.DbConnectionStateService
+import com.explyt.spring.data.db.EASY_SPRING
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.Executor
 import com.intellij.execution.configurations.CommandLineState
@@ -34,6 +36,9 @@ import com.intellij.psi.JavaPsiFacade
 import com.intellij.psi.search.ProjectScope
 import com.intellij.util.PathUtil
 import ru.rzn.gmyasoedov.easy.db.JdbcMain
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.Callable
 import javax.swing.Icon
 
@@ -126,7 +131,27 @@ abstract class DbProcessAction(
         }
     }
 
-    private fun showError(errorMessage: String?) {
+    /** `<project root>/.easy-spring/db/<connectionName>`, or null if the project has no root directory. */
+    protected fun getResultDirectory(connection: DbConnection): Path? {
+        val projectRoot = project.basePath ?: return null
+        val directoryName = connection.name?.replace(ILLEGAL_FILE_NAME_CHARS, "_") ?: return null
+        return Path.of(projectRoot, EASY_SPRING, DB, directoryName)
+    }
+
+    /** Makes the process write its result to [getResultDirectory] instead of the console. */
+    protected fun addResultDirectory(connection: DbConnection, javaParameters: SimpleJavaParameters) {
+        val path = getResultDirectory(connection) ?: return
+        try {
+            Files.createDirectories(path)
+        } catch (e: IOException) {
+            throw ExecutionException(
+                message("explyt.spring.db.schemas.directory.error", e.message ?: e.javaClass.simpleName), e
+            )
+        }
+        javaParameters.env = javaParameters.env + (ENV_RESULT_DIR to path.toString())
+    }
+
+    protected fun showError(errorMessage: String?) {
         ApplicationManager.getApplication().invokeLater({
             Messages.showErrorDialog(project, errorMessage, title)
         }, ModalityState.nonModal(), project.disposed)
@@ -157,12 +182,15 @@ abstract class DbProcessAction(
             }
     }
 
-    private companion object {
-        const val ENV_URL = "easy.spring.db.url"
-        const val ENV_USER = "easy.spring.db.user"
-        const val ENV_PASSWORD = "easy.spring.db.password"
-        const val ENV_OPERATION = "easy.spring.db.operation"
+    protected companion object {
+        const val ENV_SCHEMA = "easy.spring.db.schema"
 
-        val LOG = logger<DbProcessAction>()
+        private const val ENV_URL = "easy.spring.db.url"
+        private const val ENV_USER = "easy.spring.db.user"
+        private const val ENV_PASSWORD = "easy.spring.db.password"
+        private const val ENV_OPERATION = "easy.spring.db.operation"
+        private const val ENV_RESULT_DIR = "easy.spring.db.result.dir"
+
+        private val LOG = logger<DbProcessAction>()
     }
 }
