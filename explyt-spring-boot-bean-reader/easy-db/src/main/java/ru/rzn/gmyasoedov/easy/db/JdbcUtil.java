@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.TreeMap;
 
 public final class JdbcUtil {
 
@@ -63,11 +64,10 @@ public final class JdbcUtil {
     public static List<List<Object>> schemas(Connection connection) throws SQLException {
         DatabaseMetaData metaData = connection.getMetaData();
         List<List<Object>> table = new ArrayList<>();
-        table.add(Collections.singletonList("schema"));
         try (ResultSet rs = metaData.getSchemas()) {
             addColumn(table, rs, "TABLE_SCHEM");
         }
-        if (table.size() == 1) {
+        if (table.isEmpty()) {
             try (ResultSet rs = metaData.getCatalogs()) {
                 addColumn(table, rs, "TABLE_CAT");
             }
@@ -83,16 +83,12 @@ public final class JdbcUtil {
     public static List<List<Object>> tables(Connection connection, String schema) throws SQLException {
 
         DatabaseMetaData metaData = connection.getMetaData();
-        boolean hasSchemas;
-        try (ResultSet rs = metaData.getSchemas()) {
-            hasSchemas = rs.next();
-        }
+        boolean hasSchemas = hasSchemas(metaData);
         String catalog = hasSchemas ? connection.getCatalog() : schema;
         String schemaPattern = hasSchemas ? schema : null;
         String schemaColumn = hasSchemas ? "TABLE_SCHEM" : "TABLE_CAT";
 
         List<List<Object>> table = new ArrayList<>();
-        table.add(Arrays.asList("name", "type"));
         // Type names differ between drivers, so all types are requested and filtered here
         try (ResultSet rs = metaData.getTables(catalog, schemaPattern, "%", null)) {
             while (rs.next()) {
@@ -106,6 +102,152 @@ public final class JdbcUtil {
             }
         }
         return table;
+    }
+
+    /**
+     * Markdown description of one table or view: columns, primary key, foreign keys and indexes.
+     * The schema has the same meaning as in {@link #tables}. Names are case-sensitive, as returned by the driver.
+     */
+    public static String tableInfo(Connection connection, String schema, String table) throws SQLException {
+        DatabaseMetaData metaData = connection.getMetaData();
+        boolean hasSchemas = hasSchemas(metaData);
+        String catalog = hasSchemas ? connection.getCatalog() : schema;
+        String jdbcSchema = hasSchemas ? schema : null;
+        String schemaColumn = hasSchemas ? "TABLE_SCHEM" : "TABLE_CAT";
+
+        String type = null;
+        String remarks = null;
+        try (ResultSet rs = metaData.getTables(catalog, jdbcSchema, table, null)) {
+            while (type == null && rs.next()) {
+                if (isSameTable(rs, schemaColumn, schema, table)) {
+                    type = tableType(rs.getString("TABLE_TYPE"));
+                    remarks = rs.getString("REMARKS");
+                }
+            }
+        }
+        String fullName = schema == null ? table : schema + "." + table;
+        if (type == null) throw new IllegalArgumentException("Table not found: " + fullName);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("# ").append(mdEscape(fullName)).append("\n\nType: ").append(type).append('\n');
+        if (remarks != null && !remarks.isEmpty()) {
+            sb.append('\n').append(mdEscape(remarks)).append('\n');
+        }
+        appendSection(sb, "Columns", columns(metaData, catalog, jdbcSchema, schemaColumn, schema, table));
+        // Views have no keys and indexes, and some drivers (e.g. Oracle) fail when asked for them
+        if (!type.equals("VIEW")) {
+            appendSection(sb, "Primary key", primaryKey(metaData, catalog, jdbcSchema, table));
+            appendSection(sb, "Foreign keys", foreignKeys(metaData, catalog, jdbcSchema, table));
+            appendSection(sb, "Indexes", indexes(metaData, catalog, jdbcSchema, table));
+        }
+        return sb.toString();
+    }
+
+    private static List<List<Object>> columns(
+            DatabaseMetaData metaData, String catalog, String jdbcSchema,
+            String schemaColumn, String schema, String table
+    ) throws SQLException {
+        List<List<Object>> result = new ArrayList<>();
+        result.add(Arrays.asList("Name", "Type", "Size", "Scale", "Nullable", "Default", "Comment"));
+        try (ResultSet rs = metaData.getColumns(catalog, jdbcSchema, table, "%")) {
+            while (rs.next()) {
+                if (!isSameTable(rs, schemaColumn, schema, table)) continue;
+                // Read in the result set order: Oracle streams COLUMN_DEF and loses it otherwise
+                String name = rs.getString("COLUMN_NAME");
+                String type = rs.getString("TYPE_NAME");
+                String size = rs.getString("COLUMN_SIZE");
+                String scale = rs.getString("DECIMAL_DIGITS");
+                int nullable = rs.getInt("NULLABLE");
+                String remarks = rs.getString("REMARKS");
+                String defaultValue = rs.getString("COLUMN_DEF");
+                result.add(Arrays.asList(
+                        name, type, size, scale, nullableText(nullable), defaultValue, remarks));
+            }
+        }
+        return result;
+    }
+
+    private static String nullableText(int nullable) {
+        if (nullable == DatabaseMetaData.columnNoNulls) return "NO";
+        if (nullable == DatabaseMetaData.columnNullable) return "YES";
+        return "";
+    }
+
+    private static List<List<Object>> primaryKey(
+            DatabaseMetaData metaData, String catalog, String schema, String table
+    ) throws SQLException {
+        // Drivers order the rows by column name, not by the position in the key
+        TreeMap<Integer, List<Object>> columns = new TreeMap<>();
+        try (ResultSet rs = metaData.getPrimaryKeys(catalog, schema, table)) {
+            while (rs.next()) {
+                String column = rs.getString("COLUMN_NAME");
+                int position = rs.getInt("KEY_SEQ");
+                columns.put(position, Arrays.asList(rs.getString("PK_NAME"), column));
+            }
+        }
+        List<List<Object>> result = new ArrayList<>();
+        result.add(Arrays.asList("Name", "Column"));
+        result.addAll(columns.values());
+        return result;
+    }
+
+    private static List<List<Object>> foreignKeys(
+            DatabaseMetaData metaData, String catalog, String schema, String table
+    ) throws SQLException {
+        List<List<Object>> result = new ArrayList<>();
+        result.add(Arrays.asList("Name", "Column", "Referenced table", "Referenced column"));
+        try (ResultSet rs = metaData.getImportedKeys(catalog, schema, table)) {
+            while (rs.next()) {
+                String pkCatalog = rs.getString("PKTABLE_CAT");
+                String pkSchema = rs.getString("PKTABLE_SCHEM");
+                String pkTable = rs.getString("PKTABLE_NAME");
+                String pkColumn = rs.getString("PKCOLUMN_NAME");
+                String column = rs.getString("FKCOLUMN_NAME");
+                String name = rs.getString("FK_NAME");
+                String owner = pkSchema != null ? pkSchema : pkCatalog;
+                String target = owner == null || owner.isEmpty() ? pkTable : owner + "." + pkTable;
+                result.add(Arrays.asList(name, column, target, pkColumn));
+            }
+        }
+        return result;
+    }
+
+    /** One row per index column, in the index order. */
+    private static List<List<Object>> indexes(
+            DatabaseMetaData metaData, String catalog, String schema, String table
+    ) throws SQLException {
+        List<List<Object>> result = new ArrayList<>();
+        result.add(Arrays.asList("Name", "Unique", "Column"));
+        // approximate = true: otherwise Oracle recalculates the table statistics
+        try (ResultSet rs = metaData.getIndexInfo(catalog, schema, table, false, true)) {
+            while (rs.next()) {
+                boolean nonUnique = rs.getBoolean("NON_UNIQUE");
+                String name = rs.getString("INDEX_NAME");
+                if (name == null) continue; // table statistics row
+                result.add(Arrays.asList(name, nonUnique ? "NO" : "YES", rs.getString("COLUMN_NAME")));
+            }
+        }
+        return result;
+    }
+
+    /** Skips the section when the table has only a header. */
+    private static void appendSection(StringBuilder sb, String title, List<List<Object>> table) {
+        if (table.size() <= 1) return;
+        sb.append("\n## ").append(title).append("\n\n").append(toMarkdown(table));
+    }
+
+    /** '_' and '%' in names act as wildcards in metadata queries, hence the exact comparison. */
+    private static boolean isSameTable(
+            ResultSet rs, String schemaColumn, String schema, String table
+    ) throws SQLException {
+        String rowSchema = rs.getString(schemaColumn);
+        return (schema == null || schema.equals(rowSchema)) && table.equals(rs.getString("TABLE_NAME"));
+    }
+
+    private static boolean hasSchemas(DatabaseMetaData metaData) throws SQLException {
+        try (ResultSet rs = metaData.getSchemas()) {
+            return rs.next();
+        }
     }
 
     /** TABLE, VIEW or MATERIALIZED VIEW; null for other objects such as indexes and sequences. */
